@@ -1,31 +1,39 @@
-source(here::here("0.4 functions.R"))
-source(here::here("0.6 time dx functions.R"))
-source(here::here("1.1 tot test out.R"))
-source(here::here("1.0 simmod.R"))
+source(here::here("R/0.4 functions.R"))
+source(here::here("R/0.6 time dx functions.R"))
+source(here::here("R/1.1 tot test out.R"))
+source(here::here("R/1.0 simmod.R"))
+source(here::here("R/0.8 ncomms figure functions.R"))
 library(sf)
+library(ggplot2)
 # update file path
-path_out <- here::here("outputs/paper 2026/AHD/TDX")
-counter_years <-  read_rds("data/counter_years.rds")
-make_country = readRDS("outputs/AHD/make_country_simul_final.rds")
+path_out <- here::here("outputs/TDX")
+counter_years <-  readRDS(here::here("data/counter_years.rds"))
+make_country = readRDS(here::here("data/make_country_simul_final.rds"))
 
-out_dir <- here::here("outputs/AHD")
+out_dir <- here::here("data")
 
 rd <- function(tag) {
   f <- file.path(out_dir, paste0(tag, ".rda"))
-  if (file.exists(f))
-    readRDS(f)
-  else
-    list()
+  if (!file.exists(f))
+    stop("missing input: ", f)
+  readRDS(f)
+}
+get_outcome <- function(set_dat, year_search = c(2018,2023)){
+  set_dat %>% 
+    filter(year %in% year_search) %>% 
+    select(year,time_dx,time_dx_lci,time_dx_uci) %>% 
+    round(2) %>%
+    print()
 }
 
 tdx_agg_simul_male_diff = list()
 tdx_agg_simul_female_diff = list()
 
 ## ---- factual ----
-simul_tdxB_unpool <- rd("both time to dx all 1")
+simul_tdxB_unpool <- rd("both tdx observed")
 
 ## ---- counterfactual ----
-simul_tdxB_unpool_counter <- rd("both time to dx counter 1")
+simul_tdxB_unpool_counter <- rd("both tdx counter")
 
 # extract pooled estimats for both
 simul_tdxB   <- extract_pooled(simul_tdxB_unpool)
@@ -53,7 +61,7 @@ countries <- c(
   "Côte d'Ivoire",
   "Dominican Republic",
   "Democratic Republic of the Congo",
-  "Swaziland",
+  "eSwatini",
   "Ethiopia",
   "Haiti",
   "Kenya",
@@ -195,20 +203,30 @@ for (i in 1:length(tdx_agg_simul_male_diff)) {
 }
 
 male_agg_diff = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_male_diff, sex = "male")
+male_agg_diff %>% get_outcome(2018:2023)
 female_agg_diff = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_female_diff, sex = "female")
+female_agg_diff %>% get_outcome(2018:2023)
 both_agg_diff = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_both_diff, sex = "male+female")
+both_agg_diff %>% get_outcome()
+
 diff_agg_diff = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_diff_diff, sex = "male+female")
+diff_agg_diff %>% get_outcome(2015:2023)
 diff_agg_diff_obs = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_diff_diff_obs, sex = "male+female")
+diff_agg_diff_obs %>% get_outcome(2015:2023)
 
 male_agg_per = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_male_percent_diff, sex = "male")
 female_agg_per = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_female_percent_diff, sex = "female")
 
 pepfarM = Agg_simul_pool_time_dx_prev_2(pepfar_male_ttd, sex = "male")
+pepfarM %>% get_outcome(2015:2023)
 pepfarF = Agg_simul_pool_time_dx_prev_2(pepfar_female_ttd, sex = "female")
+pepfarF %>% get_outcome(2015:2023)
 pepfarB = Agg_simul_pool_time_dx_prev_2(pepfar_both_ttd, sex = "male+female")
 
 non_pepfarM = Agg_simul_pool_time_dx_prev_2(nonpepfar_male_ttd, sex = "male")
+non_pepfarM %>% get_outcome(2015:2023)
 non_pepfarF = Agg_simul_pool_time_dx_prev_2(nonpepfar_female_ttd, sex = "female")
+non_pepfarF %>% get_outcome(2015:2023)
 non_pepfarB = Agg_simul_pool_time_dx_prev_2(nonpepfar_both_ttd, sex = "male+female")
 
 #isolate to only countries with a decline
@@ -226,8 +244,11 @@ for (i in 1:length(tdx_agg_simul_male_counter)) {
 
 
 male_agg = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_male_subset, sex = "male")
+male_agg %>% get_outcome(year_search = 2018:2023)
 female_agg = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_female_subset, sex = "female")
+female_agg %>% get_outcome(year_search = 2018:2023)
 both_agg = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_both_subset, sex = "male+female")
+both_agg %>% get_outcome()
 
 male_agg_counter = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_male_counter, sex = "male")
 female_agg_counter = Agg_simul_pool_time_dx_prev_2(tdx_agg_simul_female_counter, sex = "female")
@@ -282,7 +303,7 @@ plot = ggplot() +
     data = get(var_name),
     aes(y = time_dx, x = year),
     color = col,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_ribbon(
     data = get(var_name2),
@@ -299,7 +320,7 @@ plot = ggplot() +
     data = get(var_name2),
     aes(y = time_dx, x = year),
     color = col,
-    linewidth = 1,
+    linewidth = 0.5,
     linetype = 2
   ) +
   
@@ -319,7 +340,7 @@ plot = ggplot() +
     data = get(var_namea),
     aes(y = time_dx, x = year),
     color = col2,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_ribbon(
     data = get(var_namea2),
@@ -336,20 +357,13 @@ plot = ggplot() +
     data = get(var_namea2),
     aes(y = time_dx, x = year),
     color = col2,
-    linewidth = 1,
+    linewidth = 0.5,
     linetype = 2
   ) +
   theme_minimal() +
   labs(
-    title = paste0(
-      "Pooled Median Time to Diagnosis or AIDS\nDeath ",
-      "by Gender in Countries With\n a Decline: ",
-      start_year,
-      "-",
-      end_year
-    ),
     x = NULL,
-    y = "Years to Diagnosis or AIDS Death"
+    y = "Years to diagnosis or AIDS death"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
@@ -358,8 +372,8 @@ plot = ggplot() +
   # #Add legend for Line 1
   # annotate("segment", x = 2019.4,xend = 2020,y = 0.5,yend = 0.5 ,color = "steelblue", linewidth = 1)+
   # annotate("segment", x = 2020.3,xend = 2020.9,y = 0.5,yend = 0.5 ,color = female_colour, linewidth = 1)+
-  # annotate("segment", x = 2019.4,xend = 2020,y = 0.7,yend = 0.7 ,color = "steelblue", linewidth = 1,linetype = "dashed")+
-  # annotate("segment", x = 2020.3,xend = 2020.9,y = 0.7,yend = 0.7 ,color = female_colour, linewidth = 1, linetype = "dashed")+
+  # annotate("segment", x = 2019.4,xend = 2020,y = 0.7,yend = 0.7 ,color = "steelblue", linewidth = 0.5,linetype = "dashed")+
+  # annotate("segment", x = 2020.3,xend = 2020.9,y = 0.7,yend = 0.7 ,color = female_colour, linewidth = 0.5, linetype = "dashed")+
   # annotate("text", x = 2019.3, y = 0.9, label = "Male", color = "steelblue", hjust = 0, vjust = 0.5)+
   # annotate("text", x = 2020.3, y = 0.9, label = "Female", color = "firebrick3", hjust = 0, vjust = 0.5)+
   # annotate("text", x = 2021.1, y = 0.5, label = "Observed", color = "black", hjust = 0, vjust = 0.5)+
@@ -381,16 +395,11 @@ theme(
   
   
 )
+plot <- plot + theme_ncomms()
 plot
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/_tdx_paper male_female.png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Figure 4a: saved for "3.7 ncomms figure assembly.R" (last save wins)
+save_ncomms_panel(plot, "fig4a_ttd_sex")
 
 plot = ggplot() +
   geom_ribbon(
@@ -408,7 +417,7 @@ plot = ggplot() +
     data = get(var_name),
     aes(y = time_dx, x = year),
     color = col,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_ribbon(
     data = get(var_name2),
@@ -425,7 +434,7 @@ plot = ggplot() +
     data = get(var_name2),
     aes(y = time_dx, x = year),
     color = col,
-    linewidth = 1,
+    linewidth = 0.5,
     linetype = 2
   ) +
   
@@ -445,7 +454,7 @@ plot = ggplot() +
     data = get(var_namea),
     aes(y = time_dx, x = year),
     color = col2,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_ribbon(
     data = get(var_namea2),
@@ -462,20 +471,13 @@ plot = ggplot() +
     data = get(var_namea2),
     aes(y = time_dx, x = year),
     color = col2,
-    linewidth = 1,
+    linewidth = 0.5,
     linetype = 2
   ) +
   theme_minimal() +
   labs(
-    title = paste0(
-      "Pooled Median Time to Diagnosis or AIDS\nDeath ",
-      "by Gender in Countries With\n a Decline: ",
-      start_year,
-      "-",
-      end_year
-    ),
     x = NULL,
-    y = "Years to Diagnosis or AIDS Death"
+    y = "Years to diagnosis or AIDS death"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
@@ -495,16 +497,27 @@ plot = ggplot() +
     legend.position = "bottom"
     
   )
+plot <- plot + theme_ncomms()
 plot
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/_tdx_paper male_female.png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Figure 4a: saved for "3.7 ncomms figure assembly.R" (last save wins)
+save_ncomms_panel(plot, "fig4a_ttd_sex")
+
+# Figure 4a source data: both genders, observed and counterfactual
+fig4a_dat <- bind_rows(
+  female_agg %>% mutate(gender = "Women", scenario = "Observed"),
+  female_agg_counter %>% mutate(gender = "Women",
+                                scenario = "Counterfactual"),
+  male_agg %>% mutate(gender = "Men", scenario = "Observed"),
+  male_agg_counter %>% mutate(gender = "Men", scenario = "Counterfactual")
+) %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year, gender, scenario,
+            estimate    = time_dx,
+            lower_95CrI = time_dx_lci,
+            upper_95CrI = time_dx_uci,
+            units       = "Years to diagnosis or AIDS death")
+save_ncomms_data(fig4a_dat, "fig4a_ttd_sex")
 
 
 library(ggplot2)
@@ -523,7 +536,7 @@ leg_df <- data.frame(
 
 plot <- ggplot(leg_df, aes(x, y)) +
   geom_ribbon(aes(ymin = y - 1, ymax = y + 1, fill = Gender), alpha = 0.5) +   # filled-box keys
-  geom_line(aes(linetype = Scenario), linewidth = 1, colour = "grey20") +   # line keys
+  geom_line(aes(linetype = Scenario), linewidth = 0.5, colour = "grey20") +   # line keys
   scale_fill_manual(values = sex_cols) +
   scale_linetype_manual(values = c("Counterfactual" = 2, "Observed" = 1)) +
   guides(
@@ -541,14 +554,8 @@ plot <- ggplot(leg_df, aes(x, y)) +
 
 plot 
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/_tdx_paper figure legend.png"),
-  width = 8,
-  height = 2,
-  dpi = 500,
-  scale = 1
-)
+# shared legend for Figures 3 and 4 (sex colours, scenario line types)
+save_ncomms_panel(plot + theme_ncomms(), "legend_sex_scenario")
 
 
 # ----map both----
@@ -557,12 +564,20 @@ geo_ttd_both = matrix(nrow = 9, ncol = 26)
 geo_ttd_both = as.data.frame(geo_ttd_both)
 geo_ttd_both[, 1] = 2015:2023
 
+# Figure 5 source data intervals, filled per country in the loop below
+fig5_cri <- list()
+
 for (i in 1:length(tdx_agg_simul_female_diff)) {
   cnt = names(tdx_agg_simul_female_diff)[i]
   
   
   agg_temp =  Agg_simul_pool_time_dx_prev(tdx_agg_simul_both_diff[[cnt]]$out_simul_tdx_all, sex = "male+female")
   geo_ttd_both[, i + 1] = agg_temp$time_dx
+  # 95% CrI by year, kept for the Figure 5 source data
+  fig5_cri[[cnt]] <- data.frame(year        = agg_temp$year,
+                                country     = cnt,
+                                lower_95CrI = agg_temp$time_dx_lci,
+                                upper_95CrI = agg_temp$time_dx_uci)
 }
 names(geo_ttd_both) = c("year", names(tdx_agg_simul_female_diff))
 
@@ -572,7 +587,8 @@ geo_ttd_both[geo_ttd_both == 0] = NA
 
 # Get the world map (western sahara missing to align with UNAIDS)
 world <-
-  read_sf("ne_10m_admin_0_countries_vnm/ne_10m_admin_0_countries_vnm.shp")
+  read_sf(here::here(
+    "data/ne_10m_admin_0_countries_vnm/ne_10m_admin_0_countries_vnm.shp"))
 world$name = world$NAME
 
 # Filter for africa_anc
@@ -624,6 +640,9 @@ africa_both_data2023 <-
   data.frame(name = names(geo_ttd_both[, 2:dim(geo_ttd_both)[2]]),
              hiv_decline = unlist(geo_ttd_both[9, 2:dim(geo_ttd_both)[2]]))
 
+# Figure 5 source data, filled per year in the loop below
+fig5_lst <- list()
+
 for (j in 1:length(geo_ttd_both$year)) {
   year1 = geo_ttd_both$year[j]
   # Merge with map data
@@ -657,7 +676,7 @@ for (j in 1:length(geo_ttd_both$year)) {
     "Côte d'Ivoire",
     "Dominican Republic",
     "Democratic Republic of the Congo",
-    "Swaziland",
+    "eSwatini",
     "Ethiopia",
     "Haiti",
     "Kenya",
@@ -696,16 +715,17 @@ for (j in 1:length(geo_ttd_both$year)) {
     geom_sf(
       data = africa_map %>% filter(category == "Gradient"),
       aes(fill = hiv_decline),
-      color = "black"
+      color = "black",
+      linewidth = 0.1
     ) +
     scale_fill_viridis_c(
       option = "magma",
       na.value = "white",
-      name = "Additional \nyears to\ndiagnosis ",
+      name = "Additional years\nto diagnosis",
       direction = -1,
       limits = c(0, 3.5),
       breaks = c(seq(0, 3.5, by = 0.5)),
-      guide = F
+      guide = guide_colourbar(order = 1, display = "gradient")
       
     ) +
     
@@ -717,17 +737,18 @@ for (j in 1:length(geo_ttd_both$year)) {
       data = africa_map %>% filter(category %in% c("No Data", "Selected Countries")),
       aes(fill = category),
       # Map fill to category
-      color = "black"
+      color = "black",
+      linewidth = 0.1
     ) +
     scale_fill_manual(
-      guide = F,
+      guide = guide_legend(order = 2),
       name = NULL,
       values = c(
         "No Data" = "white",
         "Selected Countries" = "grey80"
       ),
-      labels = c("No Data" = "No Decline",
-                 "Selected Countries" = "No Data")
+      labels = c("No Data" = "No decline",
+                 "Selected Countries" = "Not included")
     ) +
     geom_sf(
       data = africa_map %>% filter(pepfar == "pepfar"),
@@ -768,24 +789,37 @@ for (j in 1:length(geo_ttd_both$year)) {
     
     #labs(title = paste0("Difference in Time to Diagnosis or AIDS death between Counterfactual and Observed in ",year1))+
     labs(title = year1) +
-    theme()
+    theme_ncomms() +
+    map_axes_ncomms()
   plot_africa_ttd
   
-  ggsave(
-    plot = plot_africa_ttd,
-    file = paste0(
-      path_out,
-      "/time to diagnosis africa/plot_africa_ttd_both_",
-      year1,
-      " .png"
-    ),
-    bg = "transparent",
-    width = 5.5,
-    height = 6.2,
-    dpi = 700
-  )
+  # Figure 5 (one map per year): saved for "3.7 ncomms figure assembly.R"
+  save_ncomms_panel(plot_africa_ttd, paste0("fig5_ttd_map_", year1))
+
+  # Figure 5 source data for this year: modelled countries only (all
+  # others drawn grey, "Not included"); estimate NA = no decline
+  fig5_lst[[as.character(year1)]] <- sf::st_drop_geometry(africa_map) %>%
+    filter(category != "Selected Countries") %>%
+    transmute(year     = year1,
+              country  = name,
+              category = ifelse(category == "Gradient",
+                                "Additional years", "No decline"),
+              estimate = hiv_decline,
+              units    = "Additional years to diagnosis or AIDS death")
   
 }
+
+# Figure 5 source data: only the years drawn in 3.7 (keep equal to
+# f5_years there); interval NA where no decline (estimate NA)
+fig5_years <- 2018:2023
+fig5_dat   <- bind_rows(fig5_lst) %>%
+  filter(year %in% fig5_years) %>%
+  left_join(bind_rows(fig5_cri), by = c("year", "country")) %>%
+  mutate(lower_95CrI = ifelse(is.na(estimate), NA, lower_95CrI),
+         upper_95CrI = ifelse(is.na(estimate), NA, upper_95CrI)) %>%
+  relocate(units, .after = last_col()) %>%
+  arrange(year, country)
+save_ncomms_data(fig5_dat, "fig5_ttd_map")
 
 ## map axis
 year1 = geo_ttd_both$year[j]
@@ -820,7 +854,7 @@ countries <- c(
   "Côte d'Ivoire",
   "Dominican Republic",
   "Democratic Republic of the Congo",
-  "Swaziland",
+  "eSwatini",
   "Ethiopia",
   "Haiti",
   "Kenya",
@@ -930,7 +964,7 @@ plot_africa_ttd
 
 ggsave(
   plot = plot_africa_ttd,
-  file = paste0(path_out, "/time to diagnosis africa/plot legend.png"),
+  file = file.path(path_out, "time to diagnosis africa/plot legend.png"),
   width = 10,
   height = 7,
   dpi = 700
@@ -978,7 +1012,7 @@ plot = ggplot() +
     data = get(var_name),
     aes(y = time_dx, x = year),
     color = col,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   
   geom_ribbon(
@@ -996,19 +1030,12 @@ plot = ggplot() +
     data = get(var_namea),
     aes(y = time_dx, x = year),
     color = col2,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   theme_minimal() +
   labs(
-    title = paste0(
-      "Additional Years to Diagnosis or AIDS\n ",
-      "Death by Gender in Countries With a Decline:\n",
-      start_year,
-      "-",
-      end_year
-    ),
     x = NULL,
-    y = "Years to Diagnosis or AIDS Death"
+    y = "Additional years to diagnosis or AIDS death"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
@@ -1029,17 +1056,11 @@ plot = ggplot() +
     
     
   )
+plot <- plot + theme_ncomms()
 plot
 
-
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/_tdx_paper male_female diff.png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Figure 4b: saved for "3.7 ncomms figure assembly.R" (last save wins)
+save_ncomms_panel(plot, "fig4b_ttd_diff")
 
 
 # ---- legend ----
@@ -1084,7 +1105,7 @@ plot = ggplot() +
     data = get(var_name),
     aes(y = time_dx, x = year),
     color = col,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   
   geom_ribbon(
@@ -1102,19 +1123,12 @@ plot = ggplot() +
     data = get(var_namea),
     aes(y = time_dx, x = year),
     color = col2,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   theme_minimal() +
   labs(
-    title = paste0(
-      "Additional Years to Diagnosis or AIDS\n ",
-      "Death by Gender in Countries With\na Decline: ",
-      start_year,
-      "-",
-      end_year
-    ),
     x = NULL,
-    y = "Years to Diagnosis or AIDS Death"
+    y = "Additional years to diagnosis or AIDS death"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
@@ -1135,17 +1149,24 @@ plot = ggplot() +
     
     
   )
+plot <- plot + theme_ncomms()
 plot
 
+# Figure 4b: saved for "3.7 ncomms figure assembly.R" (last save wins)
+save_ncomms_panel(plot, "fig4b_ttd_diff")
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/_tdx_paper male_female diff.png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Figure 4b source data: observed minus counterfactual, by gender
+fig4b_dat <- bind_rows(
+  female_agg_diff %>% mutate(gender = "Women"),
+  male_agg_diff %>% mutate(gender = "Men")
+) %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year, gender,
+            estimate    = time_dx,
+            lower_95CrI = time_dx_lci,
+            upper_95CrI = time_dx_uci,
+            units       = "Additional years to diagnosis or AIDS death")
+save_ncomms_data(fig4b_dat, "fig4b_ttd_diff")
 
 
 #---- pepfar ----
@@ -1170,11 +1191,11 @@ plot1 = ggplot(data, aes(x = Country, y = CentralEstimate)) +
   geom_errorbar(aes(ymin = LowerCI, ymax = UpperCI),
                 width = 0.15,
                 color = "red") +  # Error bars for 95% CI
-  geom_point(size = 3, color = "black") +  # Central estimate as a point
+  geom_point(size = 1.5, color = "black") +  # Central estimate as a point
   theme_minimal() +
   labs(title = "Additional Years of Median Time to Diagnosis or\nAIDS Death in PEPFAR and non-PEPFAR Countries in 2023",
        x = NULL,
-       y = "Additional Years of Median Time to Diagnosis or AIDS Death") +
+       y = "Additional years to diagnosis\nor AIDS death") +
   # caption = paste0("Footnote1: PEPFAR countries:\n",
   #                  # stringr::str_wrap(paste(names(tdx_agg_simul_male)[names(tdx_agg_simul_male)%in%countries][1:5], collapse = ", "),width = 80),"\n",
   #                  stringr::str_wrap(paste(sort(names(pepfar_male_ttd)), collapse = ", "),width = 120),"\n",
@@ -1184,8 +1205,8 @@ plot1 = ggplot(data, aes(x = Country, y = CentralEstimate)) +
   # ))+
   # annotate("text", x = 1, y = 0.55, label = "non-PEPFAR", size = 5) +
   # annotate("text", x = 2, y = 0.55, label = "PEPFAR", size = 5) +
-  # geom_segment(aes(x = 0.7, xend = 1.3, y = 0.5, yend = 0.5), size = 0.5) + # Line for PEPFAR
-  # geom_segment(aes(x = 1.7, xend = 2.3, y = 0.5, yend = 0.5), size = 0.5) + # Line for PEPFAR
+  # geom_segment(aes(x = 0.7, xend = 1.3, y = 0.5, yend = 0.5), linewidth = 0.3) + # Line for PEPFAR
+  # geom_segment(aes(x = 1.7, xend = 2.3, y = 0.5, yend = 0.5), linewidth = 0.3) + # Line for PEPFAR
 scale_y_continuous(limits = c(-0.09, 0.6)) +
   scale_x_discrete(labels = c("NON-PEPFAR", "PEPFAR")) +
   theme(
@@ -1205,12 +1226,18 @@ non_pepfarM
 pepfarF
 non_pepfarF
 
+# explicit order so the Women/Men labels and group headers below always
+# match the data, whatever the locale's sort order
 data <- data.frame(
-  Country = c(
-    "**Pepfar Male**",
-    "**Pepfar Female**",
-    "**non-Pepfar Male**",
-    "**non-Pepfar Female**"
+  Country = factor(
+    c(
+      "**Pepfar Male**",
+      "**Pepfar Female**",
+      "**non-Pepfar Male**",
+      "**non-Pepfar Female**"
+    ),
+    levels = c("**non-Pepfar Female**", "**non-Pepfar Male**",
+               "**Pepfar Female**", "**Pepfar Male**")
   ),
   CentralEstimate = c(pepfarM[9, 4:6][[1]], pepfarF[9, 4:6][[1]], non_pepfarM[9, 4:6][[1]], non_pepfarF[9, 4:6][[1]]),
   LowerCI = c(pepfarM[9, 4:6][[2]], pepfarF[9, 4:6][[2]], non_pepfarM[9, 4:6][[2]], non_pepfarF[9, 4:6][[2]]),
@@ -1222,11 +1249,11 @@ plot1 = ggplot(data, aes(x = Country, y = CentralEstimate)) +
   geom_errorbar(aes(ymin = LowerCI, ymax = UpperCI),
                 width = 0.1,
                 color = "red") +  # Error bars for 95% CI
-  geom_point(size = 3, color = "black") +  # Central estimate as a point
+  geom_point(size = 1.5, color = "black") +  # Central estimate as a point
   theme_minimal() +
   labs(title = "Additional Years of Median Time to Diagnosis\n or AIDS Death in PEPFAR and non-PEPFAR\nCountries in 2023",
        x = NULL,
-       y = "Additional Years of Median Time to Diagnosis or AIDS Death") +
+       y = "Additional years to diagnosis\nor AIDS death") +
   
   #   caption = paste0("Footnote1: PEPFAR countries:\n",
   #                    # stringr::str_wrap(paste(names(tdx_agg_simul_male)[names(tdx_agg_simul_male)%in%countries][1:5], collapse = ", "),width = 80),"\n",
@@ -1240,7 +1267,7 @@ plot1 = ggplot(data, aes(x = Country, y = CentralEstimate)) +
     x = 1.5,
     y = 1.4,
     label = "non-PEPFAR",
-    size = 5,
+    size = 2.3,
     fontface = "bold"
   ) +
   annotate(
@@ -1248,7 +1275,7 @@ plot1 = ggplot(data, aes(x = Country, y = CentralEstimate)) +
     x = 3.5,
     y = 1.4,
     label = "PEPFAR",
-    size = 5,
+    size = 2.3,
     fontface = "bold"
   ) +
   geom_segment(aes(
@@ -1256,13 +1283,13 @@ plot1 = ggplot(data, aes(x = Country, y = CentralEstimate)) +
     xend = 2.2,
     y = 1.35,
     yend = 1.35
-  ), size = 0.5) + # Line for PEPFAR
+  ), linewidth = 0.3) + # Line for PEPFAR
   geom_segment(aes(
     x = 2.8,
     xend = 4.2,
     y = 1.35,
     yend = 1.35
-  ), size = 0.5) + # Line for PEPFAR
+  ), linewidth = 0.3) + # Line for PEPFAR
   scale_y_continuous(limits = c(0, 1.40)) +
   scale_x_discrete(labels = c("Women", "Men", "Women", "Men")) +
   theme(
@@ -1276,7 +1303,7 @@ plot1 = ggplot(data, aes(x = Country, y = CentralEstimate)) +
       size = 15,
       face = "bold",
       vjust = 2,
-      hjust = 0.3
+      hjust = 0.5
     )  # Increase text size and make bold
     
   )
@@ -1286,17 +1313,23 @@ plot1
 
 
 
-ggsave(
-  plot = plot1,
-  file = paste0(
-    path_out,
-    "/pepfar vs non-pepfar additional years of decline.png"
-  ),
-  dpi = 500,
-  height = 5,
-  width = 5,
-  scale = 1
-)
+plot1 <- plot1 + theme_ncomms()
+
+# Supplementary Figure S3c: saved for "3.8 supplement figure assembly.R"
+save_ncomms_panel(plot1, "supp_s3c_ttd_pepfar")
+
+# Supplementary Figure S3c source data: 2023, by PEPFAR status and gender
+s3c_dat <- data %>%
+  arrange(Country) %>%
+  transmute(year        = 2023,
+            pepfar      = ifelse(grepl("non-Pepfar", Country),
+                                 "non-PEPFAR", "PEPFAR"),
+            gender      = ifelse(grepl("Female", Country), "Women", "Men"),
+            estimate    = CentralEstimate,
+            lower_95CrI = LowerCI,
+            upper_95CrI = UpperCI,
+            units       = "Additional years to diagnosis or AIDS death")
+save_ncomms_data(s3c_dat, "supp_s3c_ttd_pepfar")
 
 
 
@@ -1432,7 +1465,7 @@ plot
 
 ggsave(
   plot = plot,
-  file = paste0(path_out, "/_tdx_paper male.png"),
+  file = file.path(path_out, "_tdx_paper male.png"),
   width = 5,
   height = 5,
   dpi = 500,
@@ -1571,7 +1604,7 @@ plot
 
 ggsave(
   plot = plot,
-  file = paste0(path_out, "/_tdx_paper female.png"),
+  file = file.path(path_out, "_tdx_paper female.png"),
   width = 5,
   height = 5,
   dpi = 500,
@@ -1621,7 +1654,7 @@ plot = ggplot() +
     data = get(var_name),
     aes(y = time_dx, x = year),
     color = col,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_ribbon(
     data = get(var_name2),
@@ -1638,7 +1671,7 @@ plot = ggplot() +
     data = get(var_name2),
     aes(y = time_dx, x = year),
     color = col,
-    linewidth = 1,
+    linewidth = 0.5,
     linetype = 2
   ) +
   
@@ -1653,7 +1686,7 @@ plot = ggplot() +
       end_year
     ),
     x = NULL,
-    y = "Years to Diagnosis or AIDS Death"
+    y = "Years to diagnosis or AIDS death"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
@@ -1675,17 +1708,24 @@ plot = ggplot() +
     
   )
 
+plot <- plot + theme_ncomms()
 plot
 
+# Supplementary Figure S3b: saved for "3.8 supplement figure assembly.R"
+save_ncomms_panel(plot, "supp_s3b_ttd_both")
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/_tdx_paper both_decline.png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Supplementary Figure S3b source data: both genders, both scenarios
+s3b_dat <- bind_rows(
+  both_agg %>% mutate(scenario = "Observed"),
+  both_agg_counter %>% mutate(scenario = "Counterfactual")
+) %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year, gender = "Both", scenario,
+            estimate    = time_dx,
+            lower_95CrI = time_dx_lci,
+            upper_95CrI = time_dx_uci,
+            units       = "Years to diagnosis or AIDS death")
+save_ncomms_data(s3b_dat, "supp_s3b_ttd_both")
 
 
 
@@ -1739,7 +1779,7 @@ plot = ggplot() +
   labs(
     title = paste0(
       "Pooled Median Time to Diagnosis or AIDS Death\n ",
-      "in Countries With a Decline: ",
+      "in All Modelled Countries: ",
       start_year,
       "-",
       end_year
@@ -1765,7 +1805,7 @@ plot
 
 ggsave(
   plot = plot,
-  file = paste0(path_out, "/_tdx_paper both_decline_no counter.png"),
+  file = file.path(path_out, "_tdx_paper both_decline_no counter.png"),
   width = 5,
   height = 5,
   dpi = 500,

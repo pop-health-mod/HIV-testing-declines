@@ -1,16 +1,16 @@
-source(here::here("0.6 time dx functions.R"))
-source(here::here("0.5 simul-aware-functions.R"))
+source(here::here("R/0.6 time dx functions.R"))
+source(here::here("R/0.5 simul-aware-functions.R"))
 
-counter_years <- read_rds("data/counter_years.rds")
-counter_anc_years <- read_rds("data/counter_anc_years.rds")
+counter_years <- readRDS(here::here("data/counter_years.rds"))
+counter_anc_years <- readRDS(here::here("data/counter_anc_years.rds"))
 
-make_country = readRDS("data/make_country_simul_final.rds")
+make_country = readRDS(here::here("data/make_country_simul_final.rds"))
 
 # extract the PMTCT information from the Spectrum files
-pmtct_list <- readRDS("data/pmtct_list_cnt.rds")
+pmtct_list <- readRDS(here::here("data/pmtct_list_cnt.rds"))
 
 # extract the HIV/demographic projections
-hivdemo_proj_list <- readRDS("data/hivdemo_proj_dt_cnt.rds")
+hivdemo_proj_list <- readRDS(here::here("data/hivdemo_proj_dt_cnt.rds"))
 
 
 #define time to diagnoses lists
@@ -31,15 +31,15 @@ aware_agg_simul_female_counter = list()
 aware_agg_simul_both_counter = list()
 
 # select countries to use, for chad it must be run with new parameters (see 2.0 simulating Shiny90)
-cntlist = names(make_country)[c(-6)]
-i = 26
+cntlist = names(make_country)[c(9)]
+
 for (i in 1:length(make_country)) {
   cnt = names(make_country)[i]
   print(cnt)
   
   #ensure all data frames are clean
-  simul_b_counter = NULL
-  simul_b_counter = NULL
+  simul_m_counter = NULL
+  simul_f_counter = NULL
   simul_b_counter = NULL
   
   simul_f = NULL
@@ -166,7 +166,7 @@ for (i in 1:length(make_country)) {
                       pmtct$anc_test[2, ] == 0))  # Faster than repeated indexing
           
           # anc tested and tested anc pos
-          anc_tested <- as.integer(colSums(pmtct$anc_test[c(2, 5), valid_cols], na.rm = T))
+          anc_tested <- as.integer(colSums(pmtct$anc_test[c(2, 5), valid_cols, drop = FALSE], na.rm = T))
           anc_pos <- as.integer(pmtct$anc_test[3, valid_cols])
           
           # Extract birth indices
@@ -208,8 +208,8 @@ for (i in 1:length(make_country)) {
             # adjust anctest
             pmtct_1$anc_test[, Years_anc] = pmtct$anc_test[, which(names(pmtct$anc_test) == year_start)]
             # if needed adjust recive/need pmtct, all countries should have anctest but just incase one year is missing.
-            pmtct_1$receivepmtct[names(pmtct_1$receivepmtct) %in% Years_anc] = pmtct$receivepmtct[names(pmtct_1$receivepmtct) %in% Years_anc]
-            pmtct_1$needpmtct[names(pmtct_1$needpmtct) %in% Years_anc] = pmtct$needpmtct[names(pmtct_1$needpmtct) %in% Years_anc]
+            pmtct_1$receivepmtct[names(pmtct_1$receivepmtct) %in% Years_anc] = pmtct$receivepmtct[[year_start]]
+            pmtct_1$needpmtct[names(pmtct_1$needpmtct) %in% Years_anc] = pmtct$needpmtct[[year_start]]
           }
         }
         
@@ -233,8 +233,7 @@ for (i in 1:length(make_country)) {
         make_country[[cnt]]$tdx_both$out_simul_tdx_all = simul_tdxB
 
         saveRDS(tdx_agg_simul_both,
-                paste0(here::here("outputs"),
-                       "/both time to dx.rda"))
+                here::here("data", "both tdx observed.rda"))
         gc()
 
         # counterfactual time to diagnosis
@@ -260,10 +259,7 @@ for (i in 1:length(make_country)) {
           
           saveRDS(
             tdx_agg_simul_both_counter,
-            paste0(
-              here::here("outputs"),
-              "/both time to dx counter.rda"
-            )
+            here::here("data", "both tdx counter.rda")
           )
           gc()
         }
@@ -314,14 +310,11 @@ for (i in 1:length(make_country)) {
         make_country[[cnt]]$aware_both$out_simul_aware_all = simul_b
         
         saveRDS(aware_agg_simul_male,
-                paste0(here::here("outputs"),
-                       "/male aware.rda"))
+                here::here("data", "male aware observed.rda"))
         saveRDS(aware_agg_simul_female,
-                paste0(here::here("outputs"),
-                       "/female aware.rda"))
+                here::here("data", "female aware observed.rda"))
         saveRDS(aware_agg_simul_both,
-                paste0(here::here("outputs"),
-                       "/both aware.rda"))
+                here::here("data", "both aware observed.rda"))
         gc()
         
         
@@ -375,20 +368,15 @@ for (i in 1:length(make_country)) {
           
           saveRDS(
             aware_agg_simul_male_counter,
-            paste0(here::here("outputs"),
-                   "/male aware counter.rda")
+            here::here("data", "male aware counter.rda")
           )
           saveRDS(
             aware_agg_simul_female_counter,
-            paste0(
-              here::here("outputs"),
-              "/female aware counter.rda"
-            )
+            here::here("data", "female aware counter.rda")
           )
           saveRDS(
             aware_agg_simul_both_counter,
-            paste0(here::here("outputs"),
-                   "/both aware counter.rda")
+            here::here("data", "both aware counter.rda")
           )
           gc()
         }
@@ -411,6 +399,7 @@ for (i in 1:length(make_country)) {
   
 }
 
+length(aware_agg_simul_both)
 
 # to fill in any missing make country sections
 for (i in 1:length(tdx_agg_simul_both)) {
@@ -480,48 +469,36 @@ for (i in 1:length(make_country)) {
 # final save
 # aware (counter)
 saveRDS(aware_agg_simul_male_counter,
-        paste0(here::here("outputs"),
-               "/male aware counter.rda"))
+        here::here("data", "male aware counter.rda"))
 saveRDS(
   aware_agg_simul_female_counter,
-  paste0(here::here("outputs"),
-         "/female aware counter.rda")
+  here::here("data", "female aware counter.rda")
 )
 saveRDS(aware_agg_simul_both_counter,
-        paste0(here::here("outputs"),
-               "/both aware counter.rda"))
+        here::here("data", "both aware counter.rda"))
 # aware (observed)
 saveRDS(aware_agg_simul_male,
-        paste0(here::here("outputs"),
-               "/male aware observed.rda"))
+        here::here("data", "male aware observed.rda"))
 saveRDS(aware_agg_simul_female,
-        paste0(here::here("outputs"),
-               "/female aware observed.rda"))
+        here::here("data", "female aware observed.rda"))
 saveRDS(aware_agg_simul_both,
-        paste0(here::here("outputs"),
-               "/both aware observed.rda"))
+        here::here("data", "both aware observed.rda"))
 
 # tdx (counter)
 saveRDS(tdx_agg_simul_male_counter,
-        paste0(here::here("outputs"),
-               "/male tdx counter.rda"))
+        here::here("data", "male tdx counter.rda"))
 saveRDS(tdx_agg_simul_female_counter,
-        paste0(here::here("outputs"),
-               "/female tdx counter.rda"))
+        here::here("data", "female tdx counter.rda"))
 saveRDS(tdx_agg_simul_both_counter,
-        paste0(here::here("outputs"),
-               "/both tdx counter.rda"))
+        here::here("data", "both tdx counter.rda"))
 
 # tdx (observed)
 saveRDS(tdx_agg_simul_male,
-        paste0(here::here("outputs"),
-               "/male tdx observed.rda"))
+        here::here("data", "male tdx observed.rda"))
 saveRDS(tdx_agg_simul_female,
-        paste0(here::here("outputs"),
-               "/female tdx observed.rda"))
+        here::here("data", "female tdx observed.rda"))
 saveRDS(tdx_agg_simul_both,
-        paste0(here::here("outputs"),
-               "/both tdx observed.rda"))
+        here::here("data", "both tdx observed.rda"))
 
 # make_country save
 saveRDS(

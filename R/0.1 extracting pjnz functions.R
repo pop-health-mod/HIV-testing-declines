@@ -10,6 +10,8 @@ make_country_FUN = function(pjnz_list){
     #issue in create fp for lists, basically assuming 1 length spectrum vector, so need custom create fp using spectrumversion[1]
     fp <- prepare_inputs(pjnz_list)
     fp$t_anc_start = 35L
+    fp$anc_rate <- array(0, c(fp$ss$hAG, fp$ss$NG, fp$ss$pDS, fp$ss$PROJ_YEARS))
+    fp$anc_diagn_rate <- array(0, c(fp$ss$hDS, fp$ss$hAG, fp$ss$NG, 5, fp$ss$PROJ_YEARS))
     
     srv <- list()
     prg <- list()
@@ -189,6 +191,8 @@ make_country_FUN = function(pjnz_list){
     print(cnt)
     fp <- first90::prepare_inputs(pjnz)
     fp$t_anc_start = 35L
+    fp$anc_rate <- array(0, c(fp$ss$hAG, fp$ss$NG, fp$ss$pDS, fp$ss$PROJ_YEARS))
+    fp$anc_diagn_rate <- array(0, c(fp$ss$hDS, fp$ss$hAG, fp$ss$NG, 5, fp$ss$PROJ_YEARS))
     
     
     
@@ -414,7 +418,7 @@ create_fp <- function(projp,
   }
   
   if (is.null(projection_period)) {
-    fp$projection_period <- if (projp$spectrum_version[1] >= "6.2") {"calendar"} else {"midyear"}
+    fp$projection_period <- if (numeric_version(projp$spectrum_version[1]) >= "6.2") {"calendar"} else {"midyear"}
   } else {
     stopifnot(projection_period %in% c("calendar", "midyear"))
     fp$projection_period <- projection_period
@@ -513,7 +517,7 @@ create_fp <- function(projp,
   fp$who34percelig <- who34percelig
   
   if (is.null(art_dropout_recover_cd4)) {
-    fp$art_dropout_recover_cd4 <- projp$spectrum_version[1] >= "6.14"
+    fp$art_dropout_recover_cd4 <- numeric_version(projp$spectrum_version[1]) >= "6.14"
   } else {
     stopifnot(is.logical(art_dropout_recover_cd4))
     fp$art_dropout_recover_cd4 <- art_dropout_recover_cd4

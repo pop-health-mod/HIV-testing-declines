@@ -64,13 +64,13 @@ simul_aware_agg_counter <- function(samp, mod, fp,hivdemo_proj,pmtct, counter_ye
   
   # Create parameters (proper scale, etc.), and simulate model
   fun_samp_par <- function(i, samp, mod, fp,hivdemo_proj,pmtct, poids, age_out_aware_ind, sex_out_aware_ind, year,counter_years,counter_anc) {
-    source(paste0(here::here("1.0 simmod.R")))
-    source(paste0(here::here("1.1 tot test out.R")))
+    source(here::here("R/1.0 simmod.R"))
+    source(here::here("R/1.1 tot test out.R"))
     
     sampi = samp[i,]
     
     if(!is.na(as.numeric(counter_years[2]))){
-        convert = (length(sampi)-3)/2
+        convert = (length(sampi)-4)/2
         start = as.numeric(counter_years[2])
         
         # set as the year of recovery(after 2000)-1(to allow for indexed replacment)  
@@ -187,8 +187,8 @@ simul_aware_agg <- function(samp, mod, fp,hivdemo_proj,pmtct, year = c(2000:2020
   #print("break")
   # Create parameters (proper scale, etc.), and simulate model
   fun_samp_par <- function(i, samp, mod, fp,hivdemo_proj,pmtct, poids, age_out_aware_ind, sex_out_aware_ind, year) {
-    source(paste0(here::here("1.0 simmod.R")))
-    source(paste0(here::here("1.1 tot test out.R")))
+    source(here::here("R/1.0 simmod.R"))
+    source(here::here("R/1.1 tot test out.R"))
     fp <- create_anc_param(samp[i, ], fp,pmtct = pmtct,hivdemo_proj = hivdemo_proj)
     
     mod <- simmod_anc_t(fp)

@@ -1,11 +1,12 @@
 library(first90)
 library(tidyverse)
 library(ggplot2)
-source(here::here("1.1 tot test out.R"))
+source(here::here("R/1.1 tot test out.R"))
+source(here::here("R/0.8 ncomms figure functions.R"))
 
-path_out <- here::here("outputs/Paper 2026/AHD/volume decline/")
+path_out <- here::here("outputs/volume decline")
 
-make_country = readRDS("outputs/AHD/make_country_simul_final.rds")
+make_country = readRDS(here::here("data/make_country_simul_final.rds"))
 
 
 # ----total tests/anc-nonanc ----
@@ -178,17 +179,16 @@ plot_total_anc_vct = ggplot() +
   geom_line(
     data = tottests,
     mapping = aes(y = test / 1e6, x = Year, colour = testtype),
-    linewidth = 1.1
+    linewidth = 0.5
   ) +
-  labs(title = "Total Number of HIV Tests by Year\nin 37 African Countries: 2015-2023",
-       x = NULL,
-       y = "Number of HIV Tests (Millions)") +
+  labs(x = NULL,
+       y = "HIV tests (millions)") +
   scale_color_manual(
-    name = NULL,
+    name = "Total tests",
+    breaks = c("VCT", "ANC"),
     values = c("VCT" = col,
                "ANC" = col2),
-    labels = c("VCT" = "Non-Antenatal care\nHIV testing",
-               "ANC" = "Antenatal care\nHIV testing")
+    labels = c("VCT" = "Non-ANC", "ANC" = "ANC")
     
   ) +
   theme_minimal() +
@@ -210,15 +210,24 @@ plot_total_anc_vct = ggplot() +
   scale_x_continuous(breaks = c(2015:2023),
                      limits = c(2015, 2023))  # Formats numbers with commas
 
+plot_total_anc_vct <- plot_total_anc_vct + theme_ncomms() +
+  theme(legend.position = "bottom")
 plot_total_anc_vct
 
-ggsave(
-  plot = plot_total_anc_vct,
-  paste0(path_out, "/total tests vct and anc 2015 to 2023.png"),
-  width = 5,
-  height = 5,
-  dpi = 500
-)
+# Figure 2c: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot_total_anc_vct, "fig2c_total_tests")
+
+# Figure 2c source data: years drawn, tests in millions
+fig2c_dat <- tottests %>%
+  filter(Year %in% 2015:2023) %>%
+  transmute(year        = Year,
+            modality    = ifelse(testtype == "VCT", "Non-ANC", "ANC"),
+            estimate    = test / 1e6,
+            lower_95CrI = lci / 1e6,
+            upper_95CrI = uci / 1e6,
+            units       = "HIV tests (millions)") %>%
+  arrange(modality, year)
+save_ncomms_data(fig2c_dat, "fig2c_total_tests")
 
 # ----total postives/positivity anc-nonanc ----
 
@@ -337,19 +346,6 @@ for (j in 1:dim(simul_vec_vct_pos)[1]) {
   CI_ANC[j, 2:3] = quantile(apply(simul_vec_anc_pos[j, , , drop = FALSE], 2, sum), c(0.025, 0.975))
 }
 
-# find decliens #2018(19) for vct max and 2021(22) min
-1 - (quantile(
-  x = (apply(
-    simul_vec_vct_pos[22, , , drop = FALSE] -
-      simul_vec_anc_pos[22, , , drop = FALSE], 2, sum
-  )) / (apply(
-    simul_vec_vct_pos[19, , , drop = FALSE] -
-      simul_vec_anc_pos[19, , , drop = FALSE], 2, sum
-  )),
-  probs = c(0.025, 0.5, 0.975)
-))
-
-
 postests = data.frame(
   Year = vcttestvaluepos$year,
   test = c(rowSums(vcttestvaluepos[-1]), rowSums(anctestvaluepos[-1])),
@@ -374,17 +370,16 @@ plot_pos_anc_vct = ggplot() +
   geom_line(
     data = postests,
     mapping = aes(y = test / 1e6, x = Year, colour = testtype),
-    linewidth = 1.1
+    linewidth = 0.5
   ) +
-  labs(title = "Number of Positive HIV Tests by Year\nin 37 African Countries: 2015-2023",
-       x = NULL,
-       y = "Number of Positive HIV Tests (Millions)") +
+  labs(x = NULL,
+       y = "Positive HIV tests (millions)") +
   scale_color_manual(
-    name = NULL,
+    name = "Positive tests",
+    breaks = c("VCT", "ANC"),
     values = c("VCT" = "aquamarine3",
                "ANC" = "lightsalmon3"),
-    labels = c("VCT" = "Non-Antenatal care\nHIV testing",
-               "ANC" = "Antenatal care\nHIV testing")
+    labels = c("VCT" = "Non-ANC", "ANC" = "ANC")
     
   ) +
   theme_minimal() +
@@ -413,15 +408,24 @@ plot_pos_anc_vct = ggplot() +
     from = 2015, to = 2023, by = 1
   )), limits = c(2015, 2023))  # Formats numbers with commas
 
+plot_pos_anc_vct <- plot_pos_anc_vct + theme_ncomms() +
+  theme(legend.position = "bottom")
 plot_pos_anc_vct
 
-ggsave(
-  plot = plot_pos_anc_vct,
-  paste0(path_out, "/Positive tests vct and anc 2015 to 2023.png"),
-  width = 5,
-  height = 5,
-  dpi = 500
-)
+# Figure 2d: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot_pos_anc_vct, "fig2d_positive_tests")
+
+# Figure 2d source data: years drawn, positive tests in millions
+fig2d_dat <- postests %>%
+  filter(Year %in% 2015:2023) %>%
+  transmute(year        = Year,
+            modality    = ifelse(testtype == "VCT", "Non-ANC", "ANC"),
+            estimate    = test / 1e6,
+            lower_95CrI = lci / 1e6,
+            upper_95CrI = uci / 1e6,
+            units       = "Positive HIV tests (millions)") %>%
+  arrange(modality, year)
+save_ncomms_data(fig2d_dat, "fig2d_positive_tests")
 
 # --- positivity ----
 
@@ -475,14 +479,13 @@ plot_positvity_anc_vct = ggplot() +
   geom_line(
     data = positivitytests,
     mapping = aes(y = test * 100, x = Year, colour = testtype),
-    linewidth = 1.1,
+    linewidth = 0.5,
     linetype = 4
   ) +
-  labs(title = "Positivity of HIV Tests by Year\nin 37 African Countries: 2015-2023",
-       x = NULL,
-       y = "Percent (%) Positivity of HIV Tests") +
+  labs(x = NULL,
+       y = "HIV test positivity (%)") +
   scale_color_manual(
-    name = NULL,
+    name = "Positive tests",
     values = c("VCT" = "aquamarine3",
                "ANC" = "lightsalmon3"),
     labels = c("VCT" = "Non-Antenatal care\nHIV Testing",
@@ -516,15 +519,25 @@ plot_positvity_anc_vct = ggplot() +
     from = 2015, to = 2023, by = 1
   )), limits = c(2015, 2023))  # Formats numbers with commas
 
+# colours keyed by the shared legend of panel d
+plot_positvity_anc_vct <- plot_positvity_anc_vct +
+  guides(colour = "none") + theme_ncomms()
 plot_positvity_anc_vct
 
-ggsave(
-  plot = plot_positvity_anc_vct,
-  paste0(path_out, "/Positivity vct and anc 2015 to 2023.png"),
-  width = 5,
-  height = 5,
-  dpi = 500
-)
+# Figure 2e: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot_positvity_anc_vct, "fig2e_positivity")
+
+# Figure 2e source data: years drawn, positivity in percent
+fig2e_dat <- positivitytests %>%
+  filter(Year %in% 2015:2023) %>%
+  transmute(year        = Year,
+            modality    = ifelse(testtype == "VCT", "Non-ANC", "ANC"),
+            estimate    = test * 100,
+            lower_95CrI = lci * 100,
+            upper_95CrI = uci * 100,
+            units       = "HIV test positivity (%)") %>%
+  arrange(modality, year)
+save_ncomms_data(fig2e_dat, "fig2e_positivity")
 
 #---- legend ----
 
@@ -588,7 +601,7 @@ plot_total_anc_vct
 
 ggsave(
   plot = plot_total_anc_vct,
-  paste0(path_out, "/total tests legend.png"),
+  file.path(path_out, "total tests legend.png"),
   width = 7,
   height = 5,
   dpi = 500
@@ -605,7 +618,8 @@ library(tidyverse)
 
 # Get the world map (western sahara missing to align with UNAIDS)
 world <-
-  read_sf("ne_10m_admin_0_countries_vnm/ne_10m_admin_0_countries_vnm.shp")
+  read_sf(here::here(
+    "data/ne_10m_admin_0_countries_vnm/ne_10m_admin_0_countries_vnm.shp"))
 world$name = world$NAME
 
 # Filter for africa_anc
@@ -618,7 +632,7 @@ africa_anc$name[africa_anc$name == "Tanzania"] = "United Republic of Tanzania"
 africa_anc$name[africa_anc$name == "Cabo Verde"] = "Cape Verde"
 africa_anc$name[africa_anc$name == "Republic of the Congo"] = "Congo"
 
-geo_anctestvalue = data.frame(year = 2016:2023, value = NA)
+geo_anctestvalue = data.frame(year = 2015:2023, value = NA)
 
 for (i in 1:length(make_country)) {
   cnt = names(make_country)[i]
@@ -670,8 +684,9 @@ geo_anctestvalue = select(geo_anctestvalue, !year)
 
 #last possible year before declines: 2020
 geo_anctestvalue[dim(geo_anctestvalue)[1] - 2,] <-
-  ifelse(apply(geo_anctestvalue[, ], 2, which.max) > 5,
-         8,
+  ifelse(apply(geo_anctestvalue[, ], 2, which.max) >
+           which(rownames(geo_anctestvalue) == "2020"),
+         nrow(geo_anctestvalue) - 3,
          apply(geo_anctestvalue[, ], 2, which.max))
 
 #finds minimum idx after decline
@@ -702,15 +717,15 @@ geo_anctestvalue[dim(geo_anctestvalue)[1], ] <-
   })
 
 # set no-decline to NA
-geo_anctestvalue[11, ] <-
-  ifelse(geo_anctestvalue[11, ] <= 0, NA, geo_anctestvalue[11, ])
+geo_anctestvalue["percent", ] <-
+  ifelse(geo_anctestvalue["percent", ] <= 0, NA, geo_anctestvalue["percent", ])
 
 #find number of countries with ANC declines
-length(geo_anctestvalue[11,!is.na(geo_anctestvalue[11,])])
+length(geo_anctestvalue["percent",!is.na(geo_anctestvalue["percent",])])
 
 # create dataframe with country name and hiv_decline
 africa_anc_data <- data.frame(name = names(geo_anctestvalue[, ]),
-                              hiv_decline = unlist(geo_anctestvalue[11, ]))
+                              hiv_decline = unlist(geo_anctestvalue["percent", ]))
 # find median decline
 median(africa_anc_data$hiv_decline, na.rm = T)
 quantile(africa_anc_data$hiv_decline, na.rm = T)
@@ -788,13 +803,14 @@ plot_africa_maximum_anc_declines = ggplot() +
   geom_sf(
     data = africa_map %>% filter(category == "Gradient"),
     aes(fill = hiv_decline * 100),
-    color = "black"
+    color = "black",
+    linewidth = 0.1
   ) +
   scale_fill_viridis_c(
-    guide = F,
+    guide = guide_colourbar(order = 1, display = "gradient"),
     option = "rocket",
     na.value = "white",
-    name = "Maximum \npercent (%)\ndecline",
+    name = "Maximum\ndecline (%)",
     direction = -1,
     limits = c(0, 100),
     breaks = c(0, 20, 40, 60, 80, 100)
@@ -808,17 +824,18 @@ plot_africa_maximum_anc_declines = ggplot() +
   geom_sf(
     data = africa_map %>% filter(category %in% c("No Data", "Selected Countries")),
     aes(fill = category),
-    color = "black"
+    color = "black",
+    linewidth = 0.1
   ) +
   scale_fill_manual(
-    guide = F,
+    guide = guide_legend(order = 2),
     name = NULL,
     values = c(
       "No Data" = "white",
       "Selected Countries" = "grey80"
     ),
-    labels = c("No Data" = "No Decline",
-               "Selected Countries" = "Not Included")
+    labels = c("No Data" = "No decline",
+               "Selected Countries" = "Not included")
   ) +
   geom_sf(
     data = africa_map %>% filter(pepfar == "pepfar"),
@@ -847,21 +864,52 @@ plot_africa_maximum_anc_declines = ggplot() +
       size = 14),
       legend.key = element_rect(size = 0.1)
     ) +
-  labs(title = "Maximum Decline in ANC Testing Volume\nin Percent (%) Over 2015-2023")
+  theme_ncomms() +
+  map_axes_ncomms()
 
 plot_africa_maximum_anc_declines
 
-ggsave(
-  plot = plot_africa_maximum_anc_declines,
-  file = paste0(path_out, "/plot_africa_anc_maxdecline.png"),
-  width = 7,
-  height = 7,
-  dpi = 700
-)
+# Figure 2b: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot_africa_maximum_anc_declines, "fig2b_anc_decline_map")
+
+# 95% CrI of each country's maximum decline from posterior test draws
+# geo : decline table with max/min rows, draws : year x draw x country,
+# cnt : country names of draws, draw_years : years of draw rows
+# usage: decline_cri(geo_anctestvalue, simul_vec_anc, names(make_country))
+decline_cri <- function(geo, draws, cnt, draw_years = 2000:2030) {
+  yrs <- as.numeric(rownames(geo)[!rownames(geo) %in%
+                                    c("max", "min", "percent")])
+  out <- data.frame(country = names(geo), lower_95CrI = NA_real_,
+                    upper_95CrI = NA_real_)
+  for (k in seq_along(geo)) {
+    if (is.na(geo["percent", k])) next          # no decline: no interval
+    r_max <- match(yrs[geo["max", k]], draw_years)
+    r_min <- match(yrs[geo["min", k]], draw_years)
+    j     <- match(names(geo)[k], cnt)
+    dec   <- 1 - draws[r_min, , j] / draws[r_max, , j]
+    out[k, 2:3] <- quantile(dec, c(0.025, 0.975), na.rm = TRUE) * 100
+  }
+  out
+}
+
+# Figure 2b source data: modelled countries only (all others drawn
+# grey, "Not included"); estimate and interval NA = no decline; interval
+# from the posterior draws at the same peak and trough years
+fig2b_dat <- sf::st_drop_geometry(africa_map) %>%
+  filter(category != "Selected Countries") %>%
+  transmute(country  = name,
+            category = ifelse(category == "Gradient", "Decline",
+                              "No decline"),
+            estimate = hiv_decline * 100) %>%
+  left_join(decline_cri(geo_anctestvalue, simul_vec_anc,
+                        names(make_country)), by = "country") %>%
+  mutate(units = "Maximum decline in ANC testing volume (%)") %>%
+  arrange(country)
+save_ncomms_data(fig2b_dat, "fig2b_anc_decline_map")
 
 
 #---- non-ANC geo map ----
-geo_vcttestvalue = data.frame(year = 2016:2023, value = NA)
+geo_vcttestvalue = data.frame(year = 2015:2023, value = NA)
 
 for (i in 1:length(make_country)) {
   cnt = names(make_country)[i]
@@ -913,8 +961,9 @@ geo_vcttestvalue = select(geo_vcttestvalue,!year)
 
 #last possible year before declines: 2020
 geo_vcttestvalue[dim(geo_vcttestvalue)[1] - 2, ] <-
-  ifelse(apply(geo_vcttestvalue[,], 2, which.max) > 5,
-         8,
+  ifelse(apply(geo_vcttestvalue[,], 2, which.max) >
+           which(rownames(geo_vcttestvalue) == "2020"),
+         nrow(geo_vcttestvalue) - 3,
          apply(geo_vcttestvalue[,], 2, which.max))
 
 #finds minimum idx after decline
@@ -945,14 +994,14 @@ geo_vcttestvalue[dim(geo_vcttestvalue)[1],] <-
   })
 
 # set no-decline to NA
-geo_vcttestvalue[11, ] <-
-  ifelse(geo_vcttestvalue[11, ] <= 0, NA, geo_vcttestvalue[11, ])
+geo_vcttestvalue["percent", ] <-
+  ifelse(geo_vcttestvalue["percent", ] <= 0, NA, geo_vcttestvalue["percent", ])
 
-length(geo_vcttestvalue[11, !is.na(geo_vcttestvalue[11, ])])
+length(geo_vcttestvalue["percent", !is.na(geo_vcttestvalue["percent", ])])
 
 # create dataframe with country name and hiv_decline
 africa_anc_data <- data.frame(name = names(geo_vcttestvalue[, ]),
-                              hiv_decline = unlist(geo_vcttestvalue[11, ]))
+                              hiv_decline = unlist(geo_vcttestvalue["percent", ]))
 
 
 # find median decline
@@ -1041,13 +1090,14 @@ plot_africa_maximum_vct_declines = ggplot() +
   geom_sf(
     data = africa_map %>% filter(category == "Gradient"),
     aes(fill = hiv_decline * 100),
-    color = "black"
+    color = "black",
+    linewidth = 0.1
   ) +
   scale_fill_viridis_c(
-    guide = F,
+    guide = guide_colourbar(order = 1, display = "gradient"),
     option = "rocket",
     na.value = "white",
-    name = "Maximum \npercent (%)\ndecline",
+    name = "Maximum\ndecline (%)",
     direction = -1,
     limits = c(0, 100),
     breaks = c(0, 20, 40, 60, 80, 100)
@@ -1061,17 +1111,18 @@ plot_africa_maximum_vct_declines = ggplot() +
     data = africa_map %>% filter(category %in% c("No Data", "Selected Countries")),
     aes(fill = category),
     # Map fill to category
-    color = "black"
+    color = "black",
+    linewidth = 0.1
   ) +
   scale_fill_manual(
-    guide = F,
+    guide = guide_legend(order = 2),
     name = NULL,
     values = c(
       "No Data" = "white",
       "Selected Countries" = "grey80"
     ),
-    labels = c("No Data" = "No Decline",
-               "Selected Countries" = "Not Included")
+    labels = c("No Data" = "No decline",
+               "Selected Countries" = "Not included")
   ) +
   geom_sf(
     data = africa_map %>% filter(pepfar == "pepfar"),
@@ -1107,22 +1158,33 @@ plot_africa_maximum_vct_declines = ggplot() +
       
     ) +
   
-  labs(title = "Maximum Decline in Non-ANC Testing Volume\nin Percent (%) Over 2015-2023")
+  theme_ncomms() +
+  map_axes_ncomms()
 
 plot_africa_maximum_vct_declines
 
-ggsave(
-  plot = plot_africa_maximum_vct_declines,
-  file = paste0(path_out, "/plot_africa_vct_maxdecline.png"),
-  width = 7,
-  height = 7,
-  dpi = 700
-)
+# Figure 2a: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot_africa_maximum_vct_declines, "fig2a_nonanc_decline_map")
+
+# Figure 2a source data: modelled countries only (all others drawn
+# grey, "Not included"); estimate and interval NA = no decline; interval
+# from the posterior draws at the same peak and trough years
+fig2a_dat <- sf::st_drop_geometry(africa_map) %>%
+  filter(category != "Selected Countries") %>%
+  transmute(country  = name,
+            category = ifelse(category == "Gradient", "Decline",
+                              "No decline"),
+            estimate = hiv_decline * 100) %>%
+  left_join(decline_cri(geo_vcttestvalue, simul_vec_vct,
+                        names(make_country)), by = "country") %>%
+  mutate(units = "Maximum decline in non-ANC testing volume (%)") %>%
+  arrange(country)
+save_ncomms_data(fig2a_dat, "fig2a_nonanc_decline_map")
 
 
 
 #---- pepfar vs non pepfar ----
-geo_vcttestvalue = data.frame(year = 2016:2023, value = NA)
+geo_vcttestvalue = data.frame(year = 2015:2023, value = NA)
 
 for (i in 1:length(make_country)) {
   cnt = names(make_country)[i]
@@ -1174,8 +1236,9 @@ geo_vcttestvalue = select(geo_vcttestvalue,!year)
 
 #last possible year before declines: 2020
 geo_vcttestvalue[dim(geo_vcttestvalue)[1] - 2,] <-
-  ifelse(apply(geo_vcttestvalue[, ], 2, which.max) > 5,
-         8,
+  ifelse(apply(geo_vcttestvalue[, ], 2, which.max) >
+           which(rownames(geo_vcttestvalue) == "2020"),
+         nrow(geo_vcttestvalue) - 3,
          apply(geo_vcttestvalue[, ], 2, which.max))
 #finds minimum idx after decline
 geo_vcttestvalue[dim(geo_vcttestvalue)[1] - 1,] <-
@@ -1207,12 +1270,12 @@ geo_vcttestvalue[dim(geo_vcttestvalue)[1],] <-
 
 
 # set no-decline to NA
-geo_vcttestvalue[11, ] <-
-  ifelse(geo_vcttestvalue[11, ] <= 0, NA, geo_vcttestvalue[11, ])
+geo_vcttestvalue["percent", ] <-
+  ifelse(geo_vcttestvalue["percent", ] <= 0, NA, geo_vcttestvalue["percent", ])
 
 # create dataframe with country name and hiv_decline
 africa_anc_data <- data.frame(name = names(geo_vcttestvalue[, ]),
-                              hiv_decline = unlist(geo_vcttestvalue[11, ]))
+                              hiv_decline = unlist(geo_vcttestvalue["percent", ]))
 
 
 # Merge with map data
@@ -1373,9 +1436,68 @@ plot_africa_maximum_vct_declines
 
 ggsave(
   plot = plot_africa_maximum_vct_declines,
-  file = paste0(path_out, "/plot_africa_vct_maxdecline_with_pepfar.png"),
+  file = file.path(path_out, "plot_africa_vct_maxdecline_with_pepfar.png"),
   width = 7,
   height = 7,
   dpi = 700
 )
+# ---- paper values ----
+
+# vct
+# create dataframe with country name and hiv_decline
+africa_vct_data <- data.frame(name = names(geo_vcttestvalue[, ]),
+                              hiv_decline = unlist(geo_vcttestvalue["percent", ]))
+
+
+# find median decline
+median(africa_vct_data$hiv_decline, na.rm = T)
+quantile(africa_vct_data$hiv_decline, na.rm = T)
+
+# find decliens #2018(19) for vct pos max and 2021(22) min
+1 - (quantile(
+  x = (apply(
+    simul_vec_vct[22, , , drop = FALSE], # VCT+ excludes ANC (1.0:1776-1782)
+    2, sum
+  )) / (apply(
+    simul_vec_vct[19, , , drop = FALSE],
+    2, sum
+  )),
+  probs = c(0.025, 0.5, 0.975)
+)) %>% round(2)
+
+# find decliens #2018(19) for vct pos max and 2021(22) min
+1 - (quantile(
+  x = (apply(
+    simul_vec_vct_pos[22, , , drop = FALSE], # VCT+ excludes ANC (1.0:1776-1782)
+    2, sum
+  )) / (apply(
+    simul_vec_vct_pos[19, , , drop = FALSE],
+    2, sum
+  )),
+  probs = c(0.025, 0.5, 0.975)
+)) %>% round(2)
+
+# find decliens #2018(19) for anc pos max and 2021(22) min
+1 - (quantile(
+  x = (apply(
+    simul_vec_anc[22, , , drop = FALSE], # anc+ excludes ANC (1.0:1776-1782)
+    2, sum
+  )) / (apply(
+    simul_vec_anc[19, , , drop = FALSE],
+    2, sum
+  )),
+  probs = c(0.025, 0.5, 0.975)
+)) %>% round(2)
+
+# find decliens #2018(19) for anc pos max and 2021(22) min
+1 - (quantile(
+  x = (apply(
+    simul_vec_anc_pos[22, , , drop = FALSE], # anc+ excludes ANC (1.0:1776-1782)
+    2, sum
+  )) / (apply(
+    simul_vec_anc_pos[19, , , drop = FALSE],
+    2, sum
+  )),
+  probs = c(0.025, 0.5, 0.975)
+)) %>% round(2)
 

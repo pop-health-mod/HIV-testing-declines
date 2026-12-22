@@ -1,22 +1,21 @@
 
-path_anc <- here::here("anc testing")
-
-source(paste0(path_anc,"/1.0 simmod.R"))
-source(paste0(path_anc,"/1.1 tot test out.R"))
+source(here::here("R/1.0 simmod.R"))
+source(here::here("R/1.1 tot test out.R"))
+library(Rcpp)
+library(Matrix)
 
 #name of make country
-path_name = "/data/make_country_presimul.rds"
-make_country = readRDS(paste0(path_anc,path_name))
+make_country = readRDS(here::here("data/make_country_presimul.rds"))
 
 # extract the PMTCT information from the Spectrum files
-pmtct_list <- readRDS(paste0(path_anc, "/data/pmtct_list_cnt.rds"))
+pmtct_list <- readRDS(here::here("data/pmtct_list_cnt.rds"))
 
 # extract the HIV/demographic projections
-hivdemo_proj_list <- readRDS(paste0(path_anc, "/data/hivdemo_proj_dt_cnt.rds"))
+hivdemo_proj_list <- readRDS(here::here("data/hivdemo_proj_dt_cnt.rds"))
 
 
 # adjust for specific country runs, REMOVE CHAD (needs adjusted prior and rr_m)
-cntlist = names(make_country)[1]
+cntlist = names(make_country)[-c(6)]
 
 for (country in make_country) {
   
@@ -29,7 +28,7 @@ for (country in make_country) {
         #break()
         fp <- make_country[[cnt]]$fp
         pgrm_dat <- first90::select_prgmdata(make_country[[cnt]]$prgm_dat, cnt = cnt)
-        survey_hts <- first90::select_hts(make_country[[cnt]]$survey_hts, cnt = cnt, age_group <- c('15-24','25-34','35-49'))
+        survey_hts <- first90::select_hts(make_country[[cnt]]$survey_hts, cnt = cnt, age_group = c('15-24','25-34','35-49'))
         
         
         # select country specific pmtct
@@ -41,7 +40,7 @@ for (country in make_country) {
         # Extract theta0 from first90 but add 2 more parameters
         data("theta0", package = "first90")
         theta1 = theta0
-        theta1[1:52] = c(theta0,theta0[1:3])
+        theta1[1:52] = c(theta0,theta0[1])
         
         fp <- create_anc_param(theta = theta1, fp = fp, pmtct = pmtct, hivdemo_proj = hivdemo_proj, verbose = T)
         
@@ -58,7 +57,7 @@ for (country in make_country) {
                      pmtct = pmtct,
                      hivdemo_proj = hivdemo_proj,
                      method = "Nelder-Mead",
-                     control = list(fnscale = -1, trace = 4, REPORT = 1, maxit=1000))
+                     control = list(fnscale = -1, trace = 4, REPORT = 1, maxit=10000))
 
         
         theta1 = opt$par
@@ -73,7 +72,7 @@ for (country in make_country) {
                       pmtct = pmtct,
                       hivdemo_proj = hivdemo_proj,
                       method = "BFGS",
-                      control = list(fnscale = -1, trace = 4, REPORT = 1, maxit = 550),
+                      control = list(fnscale = -1, trace = 4, REPORT = 1, maxit = 5500),
                       hessian = T)
 
         opt = opt1
@@ -100,10 +99,11 @@ for (country in make_country) {
         simul = simul$simul
 
         # obtaining outputs and plotting them
+        out_evertest <- get_out_evertest(mod, fp)
         make_country[[cnt]]$mod <- mod
         make_country[[cnt]]$fp <- fp
         make_country[[cnt]]$simul <- simul
-        make_country[[cnt]]$out_evertest <- get_out_evertest(mod, fp)
+        make_country[[cnt]]$out_evertest <- out_evertest
         make_country[[cnt]]$opt <- opt
         make_country[[cnt]]$samp <- samp
         
@@ -122,8 +122,7 @@ for (country in make_country) {
   
 }
 
-saveRDS(object = make_country, file = here::here('anc testing/data/make_country_simul.rds'))
-
+saveRDS(object = make_country, file = here::here("data/make_country_simul.rds"))
 #----CHAD----
 
 # FOR RUNNING CHAD CHANGE THE rr_m IN 1.0 SIMMOD CREATE ANC PARAM FROM 
@@ -136,4 +135,6 @@ saveRDS(object = make_country, file = here::here('anc testing/data/make_country_
 # sum(stats::dnorm(x = theta[n_k2 + 1], mean = stats::qlogis(5 / 10), sd = 2, log = TRUE)) + 
 # TO 
 # sum(stats::dnorm(x = theta[n_k2 + 1], mean = stats::qlogis(5 / 20), sd = 2, log = TRUE)) + 
+# AND FOR THE CHAD RUN READ data/make_country_simul.rds (NOT presimul, LINE 8)
+# AND SET cntlist = "Chad", SO THE OTHER COUNTRIES' FITS ARE KEPT
 

@@ -86,7 +86,7 @@ read_fun <- function (country) {
     countryindex = grep(paste0(country[i],"_2"),fls,ignore.case = T)
     fls = fls[countryindex]
   }
-  fls = "spectrum_files_2024/"%s+%fls
+  fls = file.path(code_dir_country, fls)
   return(fls)
 }
 
@@ -104,7 +104,7 @@ read_fun_2030 <- function (country) {
     }
     fls = fls[countryindex]
   }
-  fls = "spectrum_files_2024/"%s+%fls
+  fls = file.path(code_dir_country, fls)
   return(fls)
 }
 
@@ -118,9 +118,9 @@ library(stringr)
 library(stringi)
 
 
-outputs_dir <- here::here('anc testing/data')
+outputs_dir <- here::here('data')
 
-code_dir_country = here::here("spectrum_files_2024/")
+code_dir_country = here::here("data/spectrum_files_2024")
 country_names <- c('Angola', 'Benin', 'Botswana', 'Burkina Faso', 'Burundi', 'Cabo Verde', 'Cameroon', 'Central African Republic', 
                    'Chad', 'cotedivoire', 'Comoros', 'Congo', 'DRC', 'Equatorial Guinea', 'Eritrea', 'Eswatini', 'Gabon', 'Gambia', 'Ghana',
                    'Guinea', 'Guinea Bissau', 'Lesotho', 'Liberia' ,'Madagascar', 'Malawi', 'Mali', 'Mauritania', 'Mozambique',
@@ -130,7 +130,7 @@ country_names <- c('Angola', 'Benin', 'Botswana', 'Burkina Faso', 'Burundi', 'Ca
 country_names2 <- c('Kenya', 'Zimbabwe', 'Ethiopia') ## these countries have region-specific pjnz files 
 
 data_files <- sapply(country_names, read_fun, simplify = T)
-data_files2 <-sapply(country_names2, read_fun_2030, simplify = T)
+data_files2 <-sapply(country_names2, read_fun_2030, simplify = F)
 
 #identify missing files based on country
 which(sapply(data_files, function(x) identical(x, character(0))))
@@ -446,199 +446,209 @@ hivdemo_proj_dt_e <- sapply(data_files2$Ethiopia, read_hivdemo_param, simplify =
 # create proper PMTCT and HIV demo proj for reginal pjnz files
 
 ## ethiopia
-Ethiopia = as.list(list.files(path = "spectrum_files_2024/ESA/Ethiopia",full.names = T))
-pop_tot =0
-pop_list = list()
-for (i in 1:length(Ethiopia)) {
-  pop_tot = pop_tot + apply(specio::read_total_pop(pjnz_path = Ethiopia[[i]])[15:49,2,],2,sum)
-  pop_list[[i]] = apply(specio::read_total_pop(pjnz_path = Ethiopia[[i]])[15:49,2,],2,sum)
-}
+if (length(data_files2$Ethiopia) > 0) {
+  Ethiopia = as.list(data_files2$Ethiopia)
+  pop_tot =0
+  pop_list = list()
+  for (i in 1:length(Ethiopia)) {
+    pop_tot = pop_tot + apply(specio::read_total_pop(pjnz_path = Ethiopia[[i]])[15:49,2,],2,sum)
+    pop_list[[i]] = apply(specio::read_total_pop(pjnz_path = Ethiopia[[i]])[15:49,2,],2,sum)
+  }
 
-pop_year= 0
-pop_list2 = list()
-for (i in 1:length(pop_list)) {
-  pop_list2[[i]] = pop_list[[i]]/pop_tot
+  pop_year= 0
+  pop_list2 = list()
+  for (i in 1:length(pop_list)) {
+    pop_list2[[i]] = pop_list[[i]]/pop_tot
   
-  pop_year = pop_year + pop_list2[[i]] }
+    pop_year = pop_year + pop_list2[[i]] }
 
-pop_year/pop_tot
+  pop_year/pop_tot
 
-asfr = list()
-tfr = list()
-anc_test = list()
-anc_test_tot = 0
-births = list()
-births_tot = 0
-asfr_tot = 0
-need_pmtct = list()
-need_pmtct_tot = rep(0,61)
-receivepmtct = list()
-receivepmtct_tot = rep(0,61)
+  asfr = list()
+  tfr = list()
+  anc_test = list()
+  anc_test_tot = 0
+  births = list()
+  births_tot = 0
+  asfr_tot = 0
+  need_pmtct = list()
+  need_pmtct_tot = rep(0,61)
+  receivepmtct = list()
+  receivepmtct_tot = rep(0,61)
 
-for (i in 1:length(hivdemo_proj_dt_e)) {
-  asfr[[i]] = hivdemo_proj_dt_e[[i]]$asfr[,] * pop_list2[[i]]
-  asfr_tot = asfr_tot + asfr[[i]]
-  tfr[[i]] = hivdemo_proj_dt_e[[i]]$tfr* pop_list2[[i]]
-  anc_test[[i]] = pmtct_list_e[[i]]$anc_test
-  anc_test_tot = anc_test_tot+pmtct_list_e[[i]]$anc_test
-  births[[i]] = pmtct_list_e[[i]]$births
-  births_tot = births_tot+pmtct_list_e[[i]]$births
-  need_pmtct[[i]] = pmtct_list_e[[i]]$needpmtct
-  need_pmtct_tot = need_pmtct_tot + as.numeric(need_pmtct[[i]])
-  receivepmtct[[i]] = pmtct_list_e[[i]]$receivepmtct
-  receivepmtct_tot = receivepmtct_tot + as.numeric(receivepmtct[[i]])
+  for (i in 1:length(hivdemo_proj_dt_e)) {
+    asfr[[i]] = hivdemo_proj_dt_e[[i]]$asfr[,] * pop_list2[[i]]
+    asfr_tot = asfr_tot + asfr[[i]]
+    tfr[[i]] = hivdemo_proj_dt_e[[i]]$tfr* pop_list2[[i]]
+    anc_test[[i]] = pmtct_list_e[[i]]$anc_test
+    anc_test_tot = anc_test_tot+pmtct_list_e[[i]]$anc_test
+    births[[i]] = pmtct_list_e[[i]]$births
+    births_tot = births_tot+pmtct_list_e[[i]]$births
+    need_pmtct[[i]] = pmtct_list_e[[i]]$needpmtct
+    need_pmtct_tot = need_pmtct_tot + as.numeric(need_pmtct[[i]])
+    receivepmtct[[i]] = pmtct_list_e[[i]]$receivepmtct
+    receivepmtct_tot = receivepmtct_tot + as.numeric(receivepmtct[[i]])
   
+  }
+  anc_test_tot
+  tfr_tot = 0
+  for(i in 1:length(tfr)){
+    tfr_tot = tfr_tot + tfr[[i]]
+  }
+  tmpl = grep("Benis", basename(names(hivdemo_proj_dt_e)))
+  hivdemo_proj_dt_e_full = hivdemo_proj_dt_e[[tmpl]]
+  hivdemo_proj_dt_e_full$asfr = asfr_tot
+  pmtct_e_full = pmtct_list_e[[tmpl]]
+  pmtct_e_full$anc_test = anc_test_tot
+  pmtct_e_full$births = births_tot
+  pmtct_e_full$receivepmtct = receivepmtct_tot
+  pmtct_e_full$needpmtct = need_pmtct_tot
+  pmtct_list$Ethiopia = pmtct_e_full
+  hivdemo_proj_dt$Ethiopia = hivdemo_proj_dt_e_full
 }
-anc_test_tot
-tfr_tot = 0
-for(i in 1:length(tfr)){
-  tfr_tot = tfr_tot + tfr[[i]]
-}
-hivdemo_proj_dt_e_full = hivdemo_proj_dt_e$`spectrum_files_2024/ESA/Ethiopia/Ethiopia Benis Feb 28_2024.PJNZ`
-hivdemo_proj_dt_e_full$asfr = asfr_tot
-pmtct_e_full = pmtct_list_e$`spectrum_files_2024/ESA/Ethiopia/Ethiopia Benis Feb 28_2024.PJNZ`
-pmtct_e_full$anc_test = anc_test_tot
-pmtct_e_full$births = births_tot
-pmtct_e_full$receivepmtct = receivepmtct_tot
-pmtct_e_full$needpmtct = need_pmtct_tot
 
 # ---zimbabwe----
 
-Zimbabwe = as.list(list.files(path = "spectrum_files_2024/ESA/Zimbabwe 2024 05 31/",full.names = T))
-pop_tot =0
-pop_list = list()
-for (i in 1:length(Zimbabwe)) {
-  pop_tot = pop_tot + apply(specio::read_total_pop(pjnz_path = Zimbabwe[[i]])[15:49,2,],2,sum)
-  pop_list[[i]] = apply(specio::read_total_pop(pjnz_path = Zimbabwe[[i]])[15:49,2,],2,sum)
-}
+if (length(data_files2$Zimbabwe) > 0) {
+  Zimbabwe = as.list(data_files2$Zimbabwe)
+  pop_tot =0
+  pop_list = list()
+  for (i in 1:length(Zimbabwe)) {
+    pop_tot = pop_tot + apply(specio::read_total_pop(pjnz_path = Zimbabwe[[i]])[15:49,2,],2,sum)
+    pop_list[[i]] = apply(specio::read_total_pop(pjnz_path = Zimbabwe[[i]])[15:49,2,],2,sum)
+  }
 
-pop_year= 0
-pop_list2 = list()
-for (i in 1:length(pop_list)) {
-  pop_list2[[i]] = pop_list[[i]]/pop_tot
+  pop_year= 0
+  pop_list2 = list()
+  for (i in 1:length(pop_list)) {
+    pop_list2[[i]] = pop_list[[i]]/pop_tot
   
-  pop_year = pop_year + pop_list2[[i]] }
+    pop_year = pop_year + pop_list2[[i]] }
 
-pop_year/pop_tot
+  pop_year/pop_tot
 
-asfr = list()
-tfr = list()
-anc_test = list()
-anc_test_tot = 0
-births = list()
-births_tot = 0
-asfr_tot = 0
-need_pmtct = list()
-need_pmtct_tot = rep(0,61)
-receivepmtct = list()
-receivepmtct_tot = rep(0,61)
+  asfr = list()
+  tfr = list()
+  anc_test = list()
+  anc_test_tot = 0
+  births = list()
+  births_tot = 0
+  asfr_tot = 0
+  need_pmtct = list()
+  need_pmtct_tot = rep(0,61)
+  receivepmtct = list()
+  receivepmtct_tot = rep(0,61)
 
-for (i in 1:length(hivdemo_proj_dt_z)) {
-  asfr[[i]] = hivdemo_proj_dt_z[[i]]$asfr[,] * pop_list2[[i]]
-  asfr_tot = asfr_tot + asfr[[i]]
-  tfr[[i]] = hivdemo_proj_dt_z[[i]]$tfr* pop_list2[[i]]
-  anc_test[[i]] = pmtct_list_z[[i]]$anc_test
-  anc_test_tot = anc_test_tot+pmtct_list_z[[i]]$anc_test
-  births[[i]] = pmtct_list_z[[i]]$births
-  births_tot = births_tot+pmtct_list_z[[i]]$births
-  need_pmtct[[i]] = pmtct_list_z[[i]]$needpmtct
-  need_pmtct_tot = need_pmtct_tot + as.numeric(need_pmtct[[i]])
-  receivepmtct[[i]] = pmtct_list_z[[i]]$receivepmtct
-  receivepmtct_tot = receivepmtct_tot + as.numeric(receivepmtct[[i]])
+  for (i in 1:length(hivdemo_proj_dt_z)) {
+    asfr[[i]] = hivdemo_proj_dt_z[[i]]$asfr[,] * pop_list2[[i]]
+    asfr_tot = asfr_tot + asfr[[i]]
+    tfr[[i]] = hivdemo_proj_dt_z[[i]]$tfr* pop_list2[[i]]
+    anc_test[[i]] = pmtct_list_z[[i]]$anc_test
+    anc_test_tot = anc_test_tot+pmtct_list_z[[i]]$anc_test
+    births[[i]] = pmtct_list_z[[i]]$births
+    births_tot = births_tot+pmtct_list_z[[i]]$births
+    need_pmtct[[i]] = pmtct_list_z[[i]]$needpmtct
+    need_pmtct_tot = need_pmtct_tot + as.numeric(need_pmtct[[i]])
+    receivepmtct[[i]] = pmtct_list_z[[i]]$receivepmtct
+    receivepmtct_tot = receivepmtct_tot + as.numeric(receivepmtct[[i]])
   
-}
+  }
 
-tfr_tot = 0
-for(i in 1:length(tfr)){
-  tfr_tot = tfr_tot + tfr[[i]]
+  tfr_tot = 0
+  for(i in 1:length(tfr)){
+    tfr_tot = tfr_tot + tfr[[i]]
+  }
+  tmpl = grep("Bulawayo", basename(names(hivdemo_proj_dt_z)))
+  hivdemo_proj_dt_z_full = hivdemo_proj_dt_z[[tmpl]]
+  hivdemo_proj_dt_z_full$asfr = asfr_tot
+  pmtct_z_full = pmtct_list_z[[tmpl]]
+  pmtct_z_full$anc_test = anc_test_tot
+  pmtct_z_full$births = births_tot
+  pmtct_z_full$receivepmtct = receivepmtct_tot
+  pmtct_z_full$needpmtct = need_pmtct_tot
+  pmtct_list$Zimbabwe = pmtct_z_full
+  hivdemo_proj_dt$Zimbabwe = hivdemo_proj_dt_z_full
 }
-hivdemo_proj_dt_z_full = hivdemo_proj_dt_z$`spectrum_files_2024/ESA/Zimbabwe 2024 05 31/ZW_Bulawayo_2024.PJNZ`
-hivdemo_proj_dt_z_full$asfr = asfr_tot
-pmtct_z_full = pmtct_list_z$`spectrum_files_2024/ESA/Zimbabwe 2024 05 31/ZW_Bulawayo_2024.PJNZ`
-pmtct_z_full$anc_test = anc_test_tot
-pmtct_z_full$births = births_tot
-pmtct_z_full$receivepmtct = receivepmtct_tot
-pmtct_z_full$needpmtct = need_pmtct_tot
 
 # ----kenya----
 
-Kenya = as.list(list.files(path = "spectrum_files_2024/ESA/Kenya 2024 06 17",full.names = T))
-Kenya = Kenya[3:10]
-pop_tot =0
-pop_list = list()
-for (i in 1:length(Kenya)) {
-  pop_tot = pop_tot + apply(specio::read_total_pop(pjnz_path = Kenya[[i]])[15:49,2,],2,sum)
-  pop_list[[i]] = apply(specio::read_total_pop(pjnz_path = Kenya[[i]])[15:49,2,],2,sum)
-}
+if (length(data_files2$Kenya) > 0) {
+  Kenya = as.list(data_files2$Kenya)
+  pop_tot =0
+  pop_list = list()
+  for (i in 1:length(Kenya)) {
+    pop_tot = pop_tot + apply(specio::read_total_pop(pjnz_path = Kenya[[i]])[15:49,2,],2,sum)
+    pop_list[[i]] = apply(specio::read_total_pop(pjnz_path = Kenya[[i]])[15:49,2,],2,sum)
+  }
 
-pop_year= 0
-pop_list2 = list()
-for (i in 1:length(pop_list)) {
-  pop_list2[[i]] = pop_list[[i]]/pop_tot
+  pop_year= 0
+  pop_list2 = list()
+  for (i in 1:length(pop_list)) {
+    pop_list2[[i]] = pop_list[[i]]/pop_tot
   
-  pop_year = pop_year + pop_list2[[i]] }
+    pop_year = pop_year + pop_list2[[i]] }
 
-pop_year/pop_tot
+  pop_year/pop_tot
 
-asfr = list()
-tfr = list()
-anc_test = list()
-anc_test_tot = 0
-births = list()
-births_tot = 0
-asfr_tot = 0
-need_pmtct = list()
-need_pmtct_tot = rep(0,61)
-receivepmtct = list()
-receivepmtct_tot = rep(0,61)
+  asfr = list()
+  tfr = list()
+  anc_test = list()
+  anc_test_tot = 0
+  births = list()
+  births_tot = 0
+  asfr_tot = 0
+  need_pmtct = list()
+  need_pmtct_tot = rep(0,61)
+  receivepmtct = list()
+  receivepmtct_tot = rep(0,61)
 
-for (i in 1:length(hivdemo_proj_dt_k)) {
-  asfr[[i]] = hivdemo_proj_dt_k[[i]]$asfr[,] * pop_list2[[i]]
-  asfr_tot = asfr_tot + asfr[[i]]
-  tfr[[i]] = hivdemo_proj_dt_k[[i]]$tfr* pop_list2[[i]]
-  anc_test[[i]] = pmtct_list_k[[i]]$anc_test
-  anc_test_tot = anc_test_tot+pmtct_list_k[[i]]$anc_test
-  births[[i]] = pmtct_list_k[[i]]$births
-  births_tot = births_tot+pmtct_list_k[[i]]$births
-  need_pmtct[[i]] = pmtct_list_k[[i]]$needpmtct
-  need_pmtct_tot = need_pmtct_tot + as.numeric(need_pmtct[[i]])
-  receivepmtct[[i]] = pmtct_list_k[[i]]$receivepmtct
-  receivepmtct_tot = receivepmtct_tot + as.numeric(receivepmtct[[i]])
+  for (i in 1:length(hivdemo_proj_dt_k)) {
+    asfr[[i]] = hivdemo_proj_dt_k[[i]]$asfr[,] * pop_list2[[i]]
+    asfr_tot = asfr_tot + asfr[[i]]
+    tfr[[i]] = hivdemo_proj_dt_k[[i]]$tfr* pop_list2[[i]]
+    anc_test[[i]] = pmtct_list_k[[i]]$anc_test
+    anc_test_tot = anc_test_tot+pmtct_list_k[[i]]$anc_test
+    births[[i]] = pmtct_list_k[[i]]$births
+    births_tot = births_tot+pmtct_list_k[[i]]$births
+    need_pmtct[[i]] = pmtct_list_k[[i]]$needpmtct
+    need_pmtct_tot = need_pmtct_tot + as.numeric(need_pmtct[[i]])
+    receivepmtct[[i]] = pmtct_list_k[[i]]$receivepmtct
+    receivepmtct_tot = receivepmtct_tot + as.numeric(receivepmtct[[i]])
   
+  }
+
+  tfr_tot = 0
+  for(i in 1:length(tfr)){
+    tfr_tot = tfr_tot + tfr[[i]]
+  }
+  tmpl = grep("Central", basename(names(hivdemo_proj_dt_k)))
+  hivdemo_proj_dt_k_full = hivdemo_proj_dt_k[[tmpl]]
+  hivdemo_proj_dt_k_full$asfr = asfr_tot
+  pmtct_k_full = pmtct_list_k[[tmpl]]
+  pmtct_k_full$anc_test = anc_test_tot
+  pmtct_k_full$births = births_tot
+  pmtct_k_full$receivepmtct = receivepmtct_tot
+  pmtct_k_full$needpmtct = need_pmtct_tot
+  pmtct_list$Kenya = pmtct_k_full
+  hivdemo_proj_dt$Kenya = hivdemo_proj_dt_k_full
 }
-
-tfr_tot = 0
-for(i in 1:length(tfr)){
-  tfr_tot = tfr_tot + tfr[[i]]
-}
-hivdemo_proj_dt_k_full = hivdemo_proj_dt_k$`spectrum_files_2024/ESA/Kenya 2024 06 17/Kenya-Central_19Apr2024_KOS.PJNZ`  
-hivdemo_proj_dt_k_full$asfr = asfr_tot
-pmtct_k_full = pmtct_list_k$`spectrum_files_2024/ESA/Kenya 2024 06 17/Kenya-Central_19Apr2024_KOS.PJNZ`
-pmtct_k_full$anc_test = anc_test_tot
-pmtct_k_full$births = births_tot
-pmtct_k_full$receivepmtct = receivepmtct_tot
-pmtct_k_full$needpmtct = need_pmtct_tot
-
-pmtct_list$Kenya = pmtct_k_full
-pmtct_list$Ethiopia = pmtct_e_full
-pmtct_list$Zimbabwe = pmtct_z_full
-
-hivdemo_proj_dt$Kenya = hivdemo_proj_dt_k_full
-hivdemo_proj_dt$Ethiopia = hivdemo_proj_dt_e_full
-hivdemo_proj_dt$Zimbabwe = hivdemo_proj_dt_z_full
 
 
 # ---- correct erorrs burundi ----
 #pmtct has weird values(0s instead of NA's), set 2014-2017 to NA
-pmtct_list$Burundi$anc_test$`2014` = c(NA,NA,NA,NA,NA)
-pmtct_list$Burundi$anc_test$`2015` = c(NA,NA,NA,NA,NA)
-pmtct_list$Burundi$anc_test$`2016` = c(NA,NA,NA,NA,NA)
-pmtct_list$Burundi$anc_test$`2017` = c(NA,NA,NA,NA,NA)
+if ("Burundi" %in% names(pmtct_list)) {
+  pmtct_list$Burundi$anc_test$`2014` = c(NA,NA,NA,NA,NA)
+  pmtct_list$Burundi$anc_test$`2015` = c(NA,NA,NA,NA,NA)
+  pmtct_list$Burundi$anc_test$`2016` = c(NA,NA,NA,NA,NA)
+  pmtct_list$Burundi$anc_test$`2017` = c(NA,NA,NA,NA,NA)
+}
 
 # REPLACE GUNIEAS MISSING DATA WITH UNAIDS reported HIV testing of pregnant women #https://aidsinfo.unaids.org/
 # they report 2014 = 69% 2015 = 47%, 2016 = 64%, 2017 = 66%, 2018 = 89% 
-pmtct_list$Guinea$receivepmtct[c("2014","2015","2016","2017","2018")] = 
-  as.numeric(pmtct_list$Guinea$needpmtct[c("2014","2015","2016","2017","2018")])*c(0.69,0.47,0.64,0.66,0.89)
+if ("Guinea" %in% names(pmtct_list)) {
+  pmtct_list$Guinea$receivepmtct[c("2014","2015","2016","2017","2018")] = 
+    as.numeric(pmtct_list$Guinea$needpmtct[c("2014","2015","2016","2017","2018")])*c(0.69,0.47,0.64,0.66,0.89)
+}
 
 #excplicitly align and sort pmtct and hiv demoproj into alphabetical order
 names(pmtct_list)[which(names(pmtct_list) == "Cabo Verde")] = "Cape Verde"
@@ -661,8 +671,8 @@ names(hivdemo_proj_dt)[which(names(hivdemo_proj_dt) == "Swaziland")] = "eSwatini
 hivdemo_proj_dt <- hivdemo_proj_dt[order(names(hivdemo_proj_dt))]
 pmtct_list <- pmtct_list[order(names(pmtct_list))]
 
-saveRDS(hivdemo_proj_dt, file = paste0 (outputs_dir,'/hivdemo_proj_dt_cnt.rds'))
-saveRDS(pmtct_list, file = paste0 (outputs_dir ,'/pmtct_list_cnt.rds'))
+saveRDS(hivdemo_proj_dt, file = file.path(outputs_dir, "hivdemo_proj_dt_cnt.rds"))
+saveRDS(pmtct_list, file = file.path(outputs_dir, "pmtct_list_cnt.rds"))
 
 
 

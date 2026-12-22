@@ -82,7 +82,7 @@ graph_tot_tests <- function(country_makesimul, cnt,
   
   fp <- country_makesimul$fp       
   end_date <- fp$ss$proj_start + fp$ss$PROJ_YEARS - 1L
-  out_test <- expand.grid(year = year_start:2023, outcome = "numbertests", 
+  out_test <- expand.grid(year = year_start:year_end, outcome = "numbertests", 
                           agegrp = "15+", sex = sex, hivstatus = hivstatus)
   out_test$hivstatus <- as.character(out_test$hivstatus)
   
@@ -285,6 +285,10 @@ optimized_par_anc <- function(opt, param = NULL) {
     2023
   } else if (length(opt$par) == 54) {
     2024
+  } else if (length(opt$par) == 56) {
+    2025
+  } else if (length(opt$par) == 58) {
+    2026
   } else {
     stop("Unexpected length of parameter vector.")
   }
@@ -402,9 +406,9 @@ optimized_par_anc <- function(opt, param = NULL) {
                  0.1 + stats::plogis(param[, n_k2 + 9]) * (6 - 0.1), 
                  0.1 + stats::plogis(param[, n_k2 + 10]) * (6 - 0.1), 
                  0.25 + (stats::plogis(param[, n_k2 + 11])) * (1.75 - 0.25),
-                 0.05 + stats::plogis(opt$par[n_k3]) * (0.75 - 0.05),
-                 exp(-1 * stats::plogis(opt$par[n_k3] + 1) * (2) * 0.85),
-                 1 + stats::plogis(opt$par[n_k3 + 2]) * (20 - 1)
+                 0.05 + stats::plogis(param[, n_k3]) * (0.75 - 0.05),
+                 exp(-1 * stats::plogis(param[, n_k3 + 1]) * (2) * 0.85),
+                 1 + stats::plogis(param[, n_k3 + 2]) * (10 - 1)
     )
     
     lci <- round(apply(est, 1, stats::quantile, probs = 0.025), 2)

@@ -1,28 +1,30 @@
 ---
 output:
   word_document:
-    toc: true
-    toc_depth: 2
-
-
----   
+    reference_docx: "4.1 reference.docx"
+knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here(), ...))
+params:
+  country: "all"
+---
    
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE,dpi = 500)
 ```
 
 ```{r load, include=FALSE}
-path_out <- here::here("outputs/AHD")
-make_country <- readRDS(file = "outputs/AHD/make_country_simul_final.rds")
+path_out <- here::here("outputs")
+make_country <- readRDS(file = here::here("data/make_country_simul_final.rds"))
 
 hivdemo_proj_list <- readRDS(here::here("data/hivdemo_proj_dt_cnt.rds"))
    
 pmtct_list <- readRDS(here::here("data/pmtct_list_cnt.rds"))
 
-source(here::here("1.0 simmod.R"))
-source(here::here("1.1 tot test out.R"))
-source(here::here("0.6 time dx functions.R"))
-source(here::here("0.5 simul-aware-functions.R"))
+source(here::here("R/1.0 simmod.R"))
+source(here::here("R/1.1 tot test out.R"))
+source(here::here("R/0.6 time dx functions.R"))
+source(here::here("R/0.5 simul-aware-functions.R"))
+source(here::here("R/0.4 functions.R"))
+source(here::here("R/0.8 ncomms figure functions.R"))  # save_ncomms_data()
 library(Rcpp)
 library(Matrix)
 library(first90)
@@ -32,11 +34,157 @@ library(ggplot2)
 library(grid)
 library(gridExtra)
 library(data.table)
+
+# countries given a page (same test as the loop below)
+n_cnt <- sum(!vapply(make_country, function(m) is.null(m$aware_both),
+                     logical(1)))
+
+# figure size on the page (in) and resolution: figures are drawn at print
+# size, so every text size set below is the printed size (pt)
+fig_w   <- 7
+fig_h   <- 9.3
+fig_dpi <- 600
+
+# rescale a panel's lines, points, text and labels for print size
+# p : ggplot panel, lw : line width multiplier, pt : point multiplier,
+# wrap : title characters per line, ywrap : y title characters per line
+# usage: vct <- print_panel(vct, wrap = 52, ywrap = 26)
+print_panel <- function(p, lw = 0.5, pt = 0.6, wrap = NULL, ywrap = NULL) {
+  for (k in seq_along(p$layers)) {
+    lyr <- p$layers[[k]]                    # layer is edited in place
+    ap  <- lyr$aes_params
+    if (inherits(lyr$geom, "GeomText")) {
+      ap$size <- 6 / .pt                    # 6 pt in-panel labels
+    } else if (inherits(lyr$geom, "GeomPoint")) {
+      ap$size <- (if (is.null(ap$size)) 1.5 else ap$size) * pt
+    } else {
+      if (!is.null(ap$linewidth)) ap$linewidth <- ap$linewidth * lw
+      if (!is.null(ap$size)) ap$size <- ap$size * lw
+    }
+    lyr$aes_params <- ap
+  }
+  ttl <- p$labels$title
+  if (!is.null(wrap) && is.character(ttl) && nzchar(ttl)) {
+    p <- p + labs(title = paste(strwrap(gsub("\n", " ", ttl), wrap),
+                                collapse = "\n"))
+  }
+  yl <- p$labels$y
+  if (!is.null(ywrap) && is.character(yl) && nzchar(yl)) {
+    yl <- unlist(lapply(strsplit(yl, "\n")[[1]], strwrap, width = ywrap))
+    p  <- p + labs(y = paste(yl, collapse = "\n"))
+  }
+  p
+}
+
+# a panel's plotted model values by year: line and 95% CrI band
+# (programme and survey points are not kept)
+# p : ggplot panel, yrs : years shown on the x axis
+# usage: panel_data(vct, 2000:2023)
+panel_data <- function(p, yrs) {
+  # default scales replace xlim()/ylim(), so no value is censored to NA
+  b   <- suppressMessages(ggplot_build(p + scale_x_continuous() +
+                                         scale_y_continuous()))
+  geo <- vapply(p$layers, function(l) class(l$geom)[1], character(1))
+  ln  <- b$data[[match("GeomLine", geo)]]
+  rb  <- b$data[[match("GeomRibbon", geo)]]
+  out <- merge(data.frame(year = ln$x, estimate = ln$y),
+               data.frame(year = rb$x, lower_95CrI = rb$ymin,
+                          upper_95CrI = rb$ymax), by = "year", all = TRUE)
+  out[!is.na(out$year) & out$year %in% yrs, ]
+}
 ```
 
-```{r print, warning=FALSE,echo=FALSE,message=FALSE, warning=FALSE,fig.width=14, fig.height=20,results='asis'}
+::: {custom-style="Supp Label"}
+Supplementary materials 2
+:::
+
+::: {custom-style="Supp Title"}
+The impact of declining HIV testing in Africa on time to HIV diagnosis and
+awareness of HIV status: a modeling study of population-based surveys and
+HIV testing program data (2015-2023)
+:::
+
+::: {custom-style="Supp Authors"}
+Kutsyh A^1,2^, Imai-Eaton JW^3,4^, Kuchukhidze S^3^, Mbofana F^5^,
+Diabagate A^6^, Panagiotoglou D^1^, Alioum A^2^, Maheu-Giroux M^1\*^
+:::
+
+::: {custom-style="Supp Affiliation Head"}
+Author Affiliations:
+:::
+
+::: {custom-style="Supp Affiliation"}
+1\) Department of Epidemiology and Biostatistics, School of Population and
+Global Health, McGill University, Montréal, Canada.
+
+2\) Université de Bordeaux, INSERM, BPH, U1219, Bordeaux, France.
+
+3\) Center for Communicable Disease Dynamics, Department of Epidemiology,
+Harvard T.H. Chan School of Public Health, Boston, MA, USA.
+
+4\) MRC Centre for Global Infectious Disease Infectious Disease Analysis,
+School of Public Health, Imperial College London, London, United Kingdom.
+
+5\) Conselho Nacional de Combate ao HIV/SIDA (CNSC), Maputo, Mozambique.
+
+6\) Programme national de lutte contre le Sida (PNLS), Abidjan,
+Côte d'Ivoire.
+:::
+
+```{=openxml}
+<w:p><w:r><w:br w:type="page"/></w:r></w:p>
+```
+
+::: {custom-style="Supp Text Heading"}
+Text S5. Calibration of *Shiny90-ANC* model fits to programmatic and survey
+data between 2000 to 2023 and country level time-to-diagnosis, status
+awareness from 2015 to 2023.
+:::
+
+::: {custom-style="Supp Body"}
+For all `r n_cnt` countries, we report the posterior estimates of the total
+and positive number of ANC tests, and the total and positive number of
+non-ANC tests. *Shiny90* estimates are compared against survey data of the
+fraction of the population who report having ever been tested for HIV, by
+age group and sex, both for the total (or HIV-negative) population as well
+as for PLHIV (when serology was performed in the survey).
+
+Time-to-diagnosis and proportion aware (first 95) are reported from 2015 to
+2023 by sex, and where relevant (i.e., countries with a decline in HIV
+testing volumes), a counterfactual scenario has been included.
+
+The UNAIDS target proportion aware of 95% was indicated on graphs of PLHIV
+proportion awareness. The lines indicate the median of the posterior while
+the shaded regions indicate 95% credible interval. HTS program data is
+reported through the use of black dots while survey estimates are indicated
+by a dot and 95% confidence interval (whiskers). Counterfactual scenarios
+are indicated by dashed lines and lighter shading on the credible
+intervals, with the exception of ever tested where it indicates proportion
+ever tested among PLHIV.
+:::
+
+```{=openxml}
+<w:p><w:r><w:br w:type="page"/></w:r></w:p>
+<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents"/>
+<w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>
+<w:p><w:pPr><w:pStyle w:val="TOCHeading"/></w:pPr><w:r>
+<w:t xml:space="preserve">Table of Contents</w:t></w:r></w:p>
+<w:p><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/>
+<w:instrText xml:space="preserve"> TOC \o "1-2" \h \z \u </w:instrText>
+<w:fldChar w:fldCharType="separate"/><w:fldChar w:fldCharType="end"/></w:r>
+</w:p></w:sdtContent></w:sdt>
+```
+
+```{r print, echo=FALSE, message=FALSE, warning=FALSE, results='asis'}
 #length(make_country) i=21
-namelist = names(make_country)#[c(1,2,6,11,17,20,23,27)]
+# countries to run: params$country = "all" (default) or country name(s),
+# e.g. rmarkdown::render(<this file>, params = list(country = "Malawi"))
+namelist <- if (identical(params$country, "all")) {
+  names(make_country)
+} else {
+  params$country
+}
+stopifnot(all(namelist %in% names(make_country)))
 make_country$Niger$tdx_male_counter = NULL
 
 make_country$Niger$survey_hts[(make_country$Niger$survey_hts$year == 2006 & 
@@ -56,16 +204,24 @@ make_country$Niger$survey_hts[(make_country$Niger$survey_hts$year == 2012 &
                                  make_country$Niger$survey_hts$hivstatus == "positive"),7:10] = c(0.00500000, 0.17320508, 0.000000000, 0.3394757)
 
 
+# source data: each country's plotted values, one list per indicator
+src41 <- list(tests = list(), positive = list(), ever = list(),
+              ttd = list(), aware = list())
+
 for(cnt in sort(namelist)){
   if(is.null(make_country[[cnt]]$aware_both)){ 
     next
   }
-  # panel alignment 
+  # panel alignment and print-size text (pt as printed on the page)
   panel_align_theme <- theme(
     plot.title.position = "panel",
-    plot.margin = margin(6, 0, 6, 0),
-    axis.title.y = element_text(margin = margin(r = 3),size = 14,vjust = 0),
-    plot.title = element_text(size = 12,hjust = 0,face = "bold")
+    plot.margin  = margin(4, 2, 4, 2),
+    plot.title   = element_text(size = 7.5, hjust = 0, face = "bold"),
+    axis.title.x = element_text(size = 7),
+    axis.title.y = element_text(size = 7, margin = margin(r = 2),
+                                vjust = 0),
+    axis.text.x  = element_text(size = 6),
+    axis.text.y  = element_text(size = 6)
   )
   
   # Render a section title
@@ -74,12 +230,29 @@ for(cnt in sort(namelist)){
   id <- gsub("(^-|-$)", "", id)
   
   cat(sprintf("\n\n## %s {#%s}\n\n", cnt, id))
+  # Chad page: note on the prior needed for convergence
+  if (cnt == "Chad") {
+    chad_note <- paste0(
+      "Chad required a male rate ratio of boundary of 0.05-20 to ",
+      "converge with the accompanying prior: $\\omega_{2000} \\sim ",
+      "\\mathrm{logit}^{-1}\\left(N\\left(\\mathrm{logit}\\left(",
+      "\\frac{5.05-0.05}{20-0.05}\\right), 2\\right)\\right) \\times ",
+      "(20-0.05) + 0.05$")
+    cat('::: {custom-style="Supp Note"}\n', chad_note, "\n:::\n\n",
+        sep = "")
+  }
   suppressMessages(suppressWarnings({
   
   
   ## ttd----
-   malettd = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_male$out_simul_tdx_all,year = 2015:2023,sex = "male")
-   femalettd = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_female$out_simul_tdx_all,year = 2015:2023,sex = "female")
+  # sex-specific time to diagnosis from the both-sex run's groups (as 3.3)
+  tdx_b = setNames(list(make_country[[cnt]]$tdx_both), cnt)
+  tdx_m = pool_age_groups(tdx_b, sex_grps = "male")[[cnt]]
+  tdx_f = pool_age_groups(tdx_b, sex_grps = "female")[[cnt]]
+  malettd = Agg_simul_pool_time_dx_prev(tdx_m$out_simul_tdx_all,
+                                        year = 2015:2023, sex = "male")
+  femalettd = Agg_simul_pool_time_dx_prev(tdx_f$out_simul_tdx_all,
+                                          year = 2015:2023, sex = "female")
   
   start_year = 2015
   end_year = 2023
@@ -88,7 +261,7 @@ for(cnt in sort(namelist)){
   
   
   
-  if(is.null(make_country[[cnt]]$tdx_male_counter)){
+  if(is.null(make_country[[cnt]]$tdx_both_counter)){
     
     maxttm = max(c(malettd$time_dx_uci))
     
@@ -133,10 +306,15 @@ for(cnt in sort(namelist)){
         )
   
   
-  } else if(!is.null(make_country[[cnt]]$tdx_male_counter)){
+  } else if(!is.null(make_country[[cnt]]$tdx_both_counter)){
     
-     malettd_counter = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_male_counter$out_simul_tdx_all,year = 2015:2023,sex = "male")
-     femalettd_counter = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_female_counter$out_simul_tdx_all,year = 2015:2023,sex = "female")
+    tdx_bc = setNames(list(make_country[[cnt]]$tdx_both_counter), cnt)
+    tdx_mc = pool_age_groups(tdx_bc, sex_grps = "male")[[cnt]]
+    tdx_fc = pool_age_groups(tdx_bc, sex_grps = "female")[[cnt]]
+    malettd_counter = Agg_simul_pool_time_dx_prev(
+      tdx_mc$out_simul_tdx_all, year = 2015:2023, sex = "male")
+    femalettd_counter = Agg_simul_pool_time_dx_prev(
+      tdx_fc$out_simul_tdx_all, year = 2015:2023, sex = "female")
     
     maxttf = max(c(femalettd$time_dx_uci,femalettd_counter$time_dx_uci))
     
@@ -160,12 +338,18 @@ for(cnt in sort(namelist)){
       scale_x_continuous(breaks = c(seq(start_year, end_year, 1),2023),
                          limits = c(start_year, 2023))+
       scale_y_continuous(limits = c(0,maxttf))+
-      # #Add legend for Line 1
-      annotate("segment", x = 2016.1,xend = 2016.4,y = maxttf*0.1,yend = maxttf*0.1 ,color = "firebrick3", linewidth = 1,linetype = 2)+
-      annotate("segment", x = 2016.6,xend = 2017,y = maxttf*0.1,yend = maxttf*0.1 ,color = "firebrick3", linewidth = 1)+
-      annotate("text", x = 2015.3, y = maxttf*0.1, label = "Female", color = "firebrick3", hjust = 0, vjust = 0.4)+
-      annotate("text", x = 2016.24, y = maxttf*0.32, label = "Observed", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
-      annotate("text", x = 2015.27, y = maxttf*0.40, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
+      # key, laid out as in the awareness panels: counterfactual (dashed)
+      # above observed (solid), labels level with their lines
+      annotate("segment", x = 2015.2, xend = 2015.7, y = maxttf * 0.18,
+               yend = maxttf * 0.18, color = "firebrick3", linewidth = 1,
+               linetype = "dashed") +
+      annotate("segment", x = 2015.2, xend = 2015.7, y = maxttf * 0.09,
+               yend = maxttf * 0.09, color = "firebrick3", linewidth = 1) +
+      annotate("text", x = 2015.8, y = maxttf * 0.18,
+               label = "Counterfactual", color = "black", hjust = 0,
+               vjust = 0.5) +
+      annotate("text", x = 2015.8, y = maxttf * 0.09, label = "Observed",
+               color = "black", hjust = 0, vjust = 0.5) +
       theme(
         axis.title.x = element_text(size = 12),
         axis.text.x = element_text(size = 10),
@@ -196,12 +380,18 @@ for(cnt in sort(namelist)){
       scale_x_continuous(breaks = c(seq(start_year, end_year, 1),2023),
                          limits = c(start_year, 2023))+
       scale_y_continuous(limits = c(0,maxttm))+
-      # #Add legend for Line 1
-      annotate("segment", x = 2016.1,xend = 2016.4,y = maxttm*0.1,yend = maxttm*0.1 ,color = "steelblue", linewidth = 1,linetype = 2)+
-      annotate("segment", x = 2016.6,xend = 2017,y = maxttm*0.1,yend = maxttm*0.1 ,color = "steelblue", linewidth = 1)+
-      annotate("text", x = 2015.3, y = maxttm*0.1, label = "Male", color = "steelblue", hjust = 0, vjust = 0.4)+
-      annotate("text", x = 2016.24, y = maxttm*0.32, label = "Observed", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
-      annotate("text", x = 2015.27, y = maxttm*0.40, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
+      # key, laid out as in the awareness panels: counterfactual (dashed)
+      # above observed (solid), labels level with their lines
+      annotate("segment", x = 2015.2, xend = 2015.7, y = maxttm * 0.18,
+               yend = maxttm * 0.18, color = "steelblue", linewidth = 1,
+               linetype = "dashed") +
+      annotate("segment", x = 2015.2, xend = 2015.7, y = maxttm * 0.09,
+               yend = maxttm * 0.09, color = "steelblue", linewidth = 1) +
+      annotate("text", x = 2015.8, y = maxttm * 0.18,
+               label = "Counterfactual", color = "black", hjust = 0,
+               vjust = 0.5) +
+      annotate("text", x = 2015.8, y = maxttm * 0.09, label = "Observed",
+               color = "black", hjust = 0, vjust = 0.5) +
       theme(
         axis.title.x = element_text(size = 12),
         axis.text.x = element_text(size = 10),
@@ -380,13 +570,15 @@ for(cnt in sort(namelist)){
     
   ## survey fits tot----
   
+  # survey sub-panels, print-size text; tick size set on the parent
+  # axis.text so sub-panels with blanked tick labels stay blank
   panel_survey_theme <- theme(
-  plot.title.position = "panel",
-  plot.title = element_text(hjust = 0.5,size = 12),
-  plot.margin = margin(0, 0, 0, 0),
-  axis.title.y = element_text(#margin = margin(r = 3),
-                              size = 12),
-  
+    plot.title.position = "panel",
+    plot.title   = element_text(hjust = 0.5, size = 7),
+    plot.margin  = margin(0, 1, 0, 1),
+    axis.title.x = element_text(size = 7),
+    axis.title.y = element_text(size = 7),
+    axis.text    = element_text(size = 6)
   )
  
   hivstatus = "all"
@@ -430,7 +622,11 @@ for(cnt in sort(namelist)){
   
   am <- am + labs(y = "Male\nProportion Evertested")  + panel_survey_theme
   bm <- bm + labs(y = NULL)    + panel_survey_theme
-  cm <- cm + labs(y = NULL)    + panel_survey_theme
+  cm <- cm + labs(y = NULL) + panel_survey_theme
+  # print-size lines, points and wrapped y titles
+  for (nm in c("a", "b", "c", "am", "bm", "cm")) {
+    assign(nm, print_panel(get(nm), ywrap = 16) + labs(x = NULL))
+  }
   
   survey_panels <- (a + b + c) / (am + bm + cm)  +
     plot_layout(heights = c(1,1))
@@ -440,7 +636,7 @@ for(cnt in sort(namelist)){
     theme_void() +
     labs(title = paste0("Proportion Evertested 2000 to 2023\nby age: ", cnt)) +
     theme(
-      plot.title = element_text(hjust = 0, size = 12,face = "bold"),
+      plot.title = element_text(hjust = 0, size = 7.5, face = "bold"),
       plot.margin = margin(0, 0, 0, 0)  # small gap below the title
     )
   
@@ -490,7 +686,14 @@ for(cnt in sort(namelist)){
   
   a1m <- a1m + labs(y = "Male\nProportion Evertested") + panel_survey_theme
   b1m <- b1m + labs(y = NULL)   + panel_survey_theme
-  c1m <- c1m + labs(y = NULL)   + panel_survey_theme
+  c1m <- c1m + labs(y = NULL) + panel_survey_theme
+  # print-size lines, points and wrapped y titles
+  for (nm in c("a1", "b1", "c1", "a1m", "b1m", "c1m")) {
+    assign(nm, print_panel(get(nm), ywrap = 16) + labs(x = NULL))
+  }
+  # right-hand block repeats the left block's y titles: drop them
+  a1  <- a1 + labs(y = NULL)
+  a1m <- a1m + labs(y = NULL)
   
   survey_panels_pos <- (a1 + b1 + c1) / (a1m + b1m + c1m) + 
     plot_layout(heights = c(1, 1))
@@ -499,7 +702,7 @@ for(cnt in sort(namelist)){
     theme_void() +
     labs(title = paste0("Proportion Positive Evertested 2000 to 2023\nby age: ", cnt)) +
     theme(
-      plot.title = element_text(hjust = 0, size = 12,face = "bold"),
+      plot.title = element_text(hjust = 0, size = 7.5, face = "bold"),
       plot.margin = margin(0, 0, 0, 0)  # small gap below the title
     )
   survey_plot_pos  <- survey_title_pos / survey_panels_pos + plot_layout(heights = c(0.01, 1))
@@ -536,15 +739,64 @@ for(cnt in sort(namelist)){
   #' survey_plot
   #' survey_plot_pos
   }))  
-  #ENSURE alignment
-  vct            <- vct            + panel_align_theme
-  vct_pos        <- vct_pos        + panel_align_theme
-  anc            <- anc            + panel_align_theme
-  anc_pos        <- anc_pos        + panel_align_theme
-  plotttm        <- plotttm        + panel_align_theme
-  plotttf        <- plotttf        + panel_align_theme
-  awareplotmale  <- awareplotmale  + panel_align_theme
-  awareplotfemale<- awareplotfemale+ panel_align_theme
+  # ---- source data: this country's plotted values -----------------------
+  tst <- list("Non-ANC" = vct, "ANC" = anc)
+  pos <- list("Non-ANC" = vct_pos, "ANC" = anc_pos)
+  for (m in names(tst)) {
+    src41$tests[[paste(cnt, m)]] <- data.frame(
+      country = cnt, modality = m, panel_data(tst[[m]], 2000:2023))
+    src41$positive[[paste(cnt, m)]] <- data.frame(
+      country = cnt, modality = m, panel_data(pos[[m]], 2000:2023))
+  }
+  # ever tested: a/b/c = ages 15-24/25-34/35-49; m = men; 1 = PLHIV
+  age_of <- list(a = "15-24", b = "25-34", c = "35-49")
+  for (nm in c("a", "b", "c", "am", "bm", "cm",
+               "a1", "b1", "c1", "a1m", "b1m", "c1m")) {
+    src41$ever[[paste(cnt, nm)]] <- data.frame(
+      country    = cnt,
+      gender     = ifelse(grepl("m$", nm), "Men", "Women"),
+      age_group  = age_of[[substr(nm, 1, 1)]],
+      population = ifelse(grepl("1", nm), "PLHIV", "Total population"),
+      panel_data(get(nm), 2000:2023))
+  }
+  # time to diagnosis and awareness: tables drawn above (2015-2023)
+  sets_ttd <- list(list("Men", "Observed", malettd),
+                   list("Women", "Observed", femalettd))
+  if (!is.null(make_country[[cnt]]$tdx_both_counter)) {
+    sets_ttd <- c(sets_ttd,
+                  list(list("Men", "Counterfactual", malettd_counter),
+                       list("Women", "Counterfactual", femalettd_counter)))
+  }
+  for (s in sets_ttd) {
+    src41$ttd[[paste(cnt, s[[1]], s[[2]])]] <- data.frame(
+      country = cnt, gender = s[[1]], scenario = s[[2]],
+      year = s[[3]]$year, estimate = s[[3]]$time_dx,
+      lower_95CrI = s[[3]]$time_dx_lci, upper_95CrI = s[[3]]$time_dx_uci)
+  }
+  sets_aw <- list(list("Men", "Observed", aggpooledMale),
+                  list("Women", "Observed", aggpooledFemale))
+  if (!is.null(make_country[[cnt]]$aware_male_counter)) {
+    sets_aw <- c(sets_aw,
+                 list(list("Men", "Counterfactual", aggpooledMaleC),
+                      list("Women", "Counterfactual", aggpooledFemaleC)))
+  }
+  for (s in sets_aw) {
+    src41$aware[[paste(cnt, s[[1]], s[[2]])]] <- data.frame(
+      country = cnt, gender = s[[1]], scenario = s[[2]],
+      year = s[[3]]$year, estimate = s[[3]]$propaware,
+      lower_95CrI = s[[3]]$lci, upper_95CrI = s[[3]]$uci)
+  }
+
+  #ENSURE alignment; print-size lines, points, text and wrapped titles
+  for (nm in c("vct", "vct_pos", "anc", "anc_pos", "plotttm", "plotttf",
+               "awareplotmale", "awareplotfemale")) {
+    assign(nm, print_panel(get(nm), wrap = 52, ywrap = 26) +
+             labs(x = NULL) + panel_align_theme)
+  }
+  # right-hand column repeats the left column's y title: drop it
+  for (nm in c("vct_pos", "anc_pos", "plotttf", "awareplotfemale")) {
+    assign(nm, get(nm) + labs(y = NULL))
+  }
 
   
   design <- "
@@ -566,9 +818,41 @@ for(cnt in sort(namelist)){
                   heights = c(0.8, 0.8, 1, 0.8, 0.8),  # row heights now apply to BOTH columns
                   widths  = c(1, 1)
   )
-  print(final_plot)
+  # save at print size and 600 dpi, then place it under the heading
+  h_cnt   <- ifelse(cnt == "Chad", fig_h - 0.4, fig_h)
+  fig_rel <- paste0("outputs/country_png/", id, ".png")
+  ggsave(here::here(fig_rel), final_plot, width = fig_w, height = h_cnt,
+         units = "in", dpi = fig_dpi, device = grDevices::png,
+         type = "cairo", bg = "white", family = "Arial")
+  cat('::: {custom-style="Supp Figure"}\n',
+      sprintf("![](%s){width=%sin height=%sin}",
+              file.path("..", fig_rel), fig_w, h_cnt),
+      "\n:::\n\n", sep = "")
 
         
 }
 
+```
+
+```{r source-data, include=FALSE}
+# National estimates source data: one long table per indicator, all countries,
+# for "3.9 source data creation.R"; saved only on a full run, so a
+# one-country knit cannot overwrite it
+if (identical(params$country, "all")) {
+  src_stem  <- c(tests    = "supp2_tests",
+                 positive = "supp2_positive_tests",
+                 ever     = "supp2_evertested",
+                 ttd      = "supp2_ttd",
+                 aware    = "supp2_aware")
+  src_units <- c(tests    = "HIV tests (thousands)",
+                 positive = "Positive HIV tests (thousands)",
+                 ever     = "Proportion ever tested",
+                 ttd      = "Median years to diagnosis or AIDS death",
+                 aware    = "Proportion of PLHIV aware of status")
+  for (k in names(src_stem)) {
+    d <- dplyr::bind_rows(src41[[k]])
+    d$units  <- src_units[[k]]
+    save_ncomms_data(d, src_stem[[k]])
+  }
+}
 ```

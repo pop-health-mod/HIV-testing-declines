@@ -1,33 +1,29 @@
 library(data.table)
-source(here::here("0.5 simul-aware-functions.R"))
-source(here::here("1.0 simmod.R"))
-counter_years <-  read_rds("data/counter_years.rds")
+library(sf)
+source(here::here("R/0.5 simul-aware-functions.R"))
+source(here::here("R/1.0 simmod.R"))
+source(here::here("R/0.8 ncomms figure functions.R"))
+counter_years <-  readRDS(here::here("data/counter_years.rds"))
 
 
 # set output directory
-path_out <- here::here("outputs/Paper 2026/AHD/awareness")
-make_country = readRDS("outputs/AHD/make_country_simul_final.rds")
+path_out <- here::here("outputs/awareness")
+make_country = readRDS(here::here("data/make_country_simul_final.rds"))
 
 
 # ----prep for graphs----
 aware_agg_simul_malefull <-
-  readRDS(file = paste0(here::here("outputs/AHD"),
-                        "/male aware.rda"))
+  readRDS(file = here::here("data", "male aware observed.rda"))
 aware_agg_simul_male_counter <-
-  readRDS(file = paste0(here::here("outputs/AHD"),
-                        "/male aware counter.rda"))
+  readRDS(file = here::here("data", "male aware counter.rda"))
 aware_agg_simul_femalefull <-
-  readRDS(file = paste0(here::here("outputs/AHD"),
-                        "/female aware.rda"))
+  readRDS(file = here::here("data", "female aware observed.rda"))
 aware_agg_simul_female_counter <-
-  readRDS(file = paste0(here::here("outputs/AHD"),
-                        "/female aware counter.rda"))
+  readRDS(file = here::here("data", "female aware counter.rda"))
 aware_agg_simul_bothfull <-
-  readRDS(file = paste0(here::here("outputs/AHD"),
-                        "/both aware.rda"))
+  readRDS(file = here::here("data", "both aware observed.rda"))
 aware_agg_simul_both_counter <-
-  readRDS(file = paste0(here::here("outputs/AHD"),
-                        "/both aware counter.rda"))
+  readRDS(file = here::here("data", "both aware counter.rda"))
 #
 # aware_agg_simul_male = aware_agg_simul_malefull
 # aware_agg_simul_female = aware_agg_simul_femalefull
@@ -72,6 +68,7 @@ for (i in 1:length(aware_agg_simul_male)) {
         
         
         print(max(simul_agg_simul_diffF$out_simul_aware_all$propaware))
+        simul_agg_simul_diffF$out_simul_aware_all %>% filter(year == 2016) %>% pull(propaware) %>% min() %>% print()
         
         aware_agg_simul_diff_Female[[cnt]] = simul_agg_simul_diffF
         aware_agg_simul_diff_Male[[cnt]] = simul_agg_simul_diffM
@@ -170,20 +167,20 @@ plot = ggplot() +
       group = 1
     ),
     fill = col,
-    alpha = ifelse(sex == "female", 0.2, 0.3)
+    alpha = ifelse(sex == "Female", 0.2, 0.3)
   ) +
   
   geom_line(
     data = get(var),
     aes(y = propaware, x = year),
     color = col,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_line(
     data = get(varc),
     aes(y = propaware, x = year),
     color = col,
-    linewidth = 1,
+    linewidth = 0.5,
     linetype = 2
   ) +
   
@@ -196,7 +193,7 @@ plot = ggplot() +
       group = 1
     ),
     fill = col,
-    alpha = ifelse(sex == "female", 0.2, 0.3)
+    alpha = ifelse(sex == "Female", 0.2, 0.3)
   ) +
   
   # geom_line(data = get(var2),aes(y = propaware, x = year), color = col2,linewidth = 1)+
@@ -204,24 +201,16 @@ plot = ggplot() +
   
   theme_minimal() +
   labs(
-    title = paste0(
-      "Status Awareness among ",
-      ifelse(sex == "Female", "WLHIV", "MLHIV"),
-      "\nin Countries with a Decline: ",
-      start_year,
-      "-",
-      end_year
-    ),
     x = NULL,
-    y = "Proportion PLHIV Aware"
+    y = "Proportion of PLHIV aware of status"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
-  scale_y_continuous(limits = c(0, 1), breaks = c(seq(0.00, 1.00, 0.20), 0.95)) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0.00, 1.00, 0.20)) +
   
   geom_hline(yintercept = 0.95,
              linetype = 3,
-             linewidth = 1) +
+             linewidth = 0.3) +
   theme(
     plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
     # Center the title,
@@ -237,16 +226,24 @@ plot = ggplot() +
     
     
   )
+plot <- plot + theme_ncomms()
 plot
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/paper_propaware", sex, ".png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Figure 3a: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot, "fig3a_aware_men")
+
+# Figure 3a source data: men, observed and counterfactual
+fig3a_dat <- bind_rows(
+  as.data.frame(aggpooledMale) %>% mutate(scenario = "Observed"),
+  as.data.frame(aggpooledMalec) %>% mutate(scenario = "Counterfactual")
+) %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year, gender = "Men", scenario,
+            estimate    = propaware,
+            lower_95CrI = lci,
+            upper_95CrI = uci,
+            units       = "Proportion of PLHIV aware of status")
+save_ncomms_data(fig3a_dat, "fig3a_aware_men")
 #stop()
 
 # ----propaware female----
@@ -279,20 +276,20 @@ plot = ggplot() +
       group = 1
     ),
     fill = col,
-    alpha = ifelse(sex == "female", 0.2, 0.3)
+    alpha = ifelse(sex == "Female", 0.2, 0.3)
   ) +
   
   geom_line(
     data = get(var),
     aes(y = propaware, x = year),
     color = col,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_line(
     data = get(varc),
     aes(y = propaware, x = year),
     color = col,
-    linewidth = 1,
+    linewidth = 0.5,
     linetype = 2
   ) +
   
@@ -304,8 +301,8 @@ plot = ggplot() +
       ymax = uci,
       group = 1
     ),
-    fill = col2,
-    alpha = ifelse(sex == "female", 0.2, 0.3)
+    fill = col,
+    alpha = ifelse(sex == "Female", 0.2, 0.3)
   ) +
   
   # geom_line(data = get(var2),aes(y = propaware, x = year), color = col2,linewidth = 1)+
@@ -313,20 +310,12 @@ plot = ggplot() +
   
   theme_minimal() +
   labs(
-    title = paste0(
-      "Status Awareness among ",
-      ifelse(sex == "Female", "WLHIV", "MLHIV"),
-      "\nin Countries with a Decline: ",
-      start_year,
-      "-",
-      end_year
-    ),
     x = NULL,
-    y = "Proportion PLHIV Aware"
+    y = "Proportion of PLHIV aware of status"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
-  scale_y_continuous(limits = c(0, 1), breaks = c(seq(0.00, 1.00, 0.20), 0.95)) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0.00, 1.00, 0.20)) +
   #max(tdx_female$time_dx_med[tdx_female$year >= start_year]))))+
   # #Add legend for Line 1
   #annotate("segment", x = 2019.4,xend = 2019.7,y = 0.5,yend = 0.5 ,color = female_colour, linewidth = 1)+
@@ -338,7 +327,7 @@ plot = ggplot() +
   #annotate("text", x = 2020.9, y = 0.5, label = "Observed", color = "black", hjust = 0, vjust = 0.5)+
   #annotate("text", x = 2020.9, y = 0.55, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5)+
   #geom_vline(xintercept = 2018, linetype = "dashed", color = "black", size = 0.5)+
-geom_hline(yintercept = 0.95, linetype = 3) +
+geom_hline(yintercept = 0.95, linetype = 3, linewidth = 0.3) +
   ##geom_vline(xintercept = 2016, linetype = "dashed", color = "black", size = 0.1)+
   theme(
     plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
@@ -356,16 +345,24 @@ geom_hline(yintercept = 0.95, linetype = 3) +
     
   )
 
+plot <- plot + theme_ncomms()
 plot
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/paper_propaware", sex, ".png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Figure 3b: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot, "fig3b_aware_women")
+
+# Figure 3b source data: women, observed and counterfactual
+fig3b_dat <- bind_rows(
+  as.data.frame(aggpooledFemale) %>% mutate(scenario = "Observed"),
+  as.data.frame(aggpooledFemalec) %>% mutate(scenario = "Counterfactual")
+) %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year, gender = "Women", scenario,
+            estimate    = propaware,
+            lower_95CrI = lci,
+            upper_95CrI = uci,
+            units       = "Proportion of PLHIV aware of status")
+save_ncomms_data(fig3b_dat, "fig3b_aware_women")
 
 
 # ----prop aware both----
@@ -400,20 +397,20 @@ plot = ggplot() +
       group = 1
     ),
     fill = col,
-    alpha = ifelse(sex == "female", 0.2, 0.3)
+    alpha = ifelse(sex == "Female", 0.2, 0.3)
   ) +
   
   geom_line(
     data = get(var),
     aes(y = propaware, x = year),
     color = col,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_line(
     data = get(varc),
     aes(y = propaware, x = year),
     color = col,
-    linewidth = 1,
+    linewidth = 0.5,
     linetype = 2
   ) +
   
@@ -426,7 +423,7 @@ plot = ggplot() +
       group = 1
     ),
     fill = col,
-    alpha = ifelse(sex == "female", 0.2, 0.3)
+    alpha = ifelse(sex == "Female", 0.2, 0.3)
   ) +
   
   # geom_line(data = get(var2),aes(y = propaware, x = year), color = col2,linewidth = 1)+
@@ -443,12 +440,12 @@ plot = ggplot() +
       end_year
     ),
     x = NULL,
-    y = "Proportion PLHIV Aware"
+    y = "Proportion of PLHIV aware of status"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
-  scale_y_continuous(limits = c(0, 1), breaks = c(seq(0.00, 1.00, 0.20), 0.95)) +
-  geom_hline(yintercept = 0.95, linetype = 3) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0.00, 1.00, 0.20)) +
+  geom_hline(yintercept = 0.95, linetype = 3, linewidth = 0.3) +
   theme(
     plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
     # Center the title,
@@ -464,16 +461,24 @@ plot = ggplot() +
     
     
   )
+plot <- plot + theme_ncomms()
 plot
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/paper_propaware", sex, ".png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Supplementary Figure S3a: saved for "3.8 supplement figure assembly.R"
+save_ncomms_panel(plot, "supp_s3a_aware_both")
+
+# Supplementary Figure S3a source data: both genders, both scenarios
+s3a_dat <- bind_rows(
+  as.data.frame(aggpooledBoth) %>% mutate(scenario = "Observed"),
+  as.data.frame(aggpooledBothc) %>% mutate(scenario = "Counterfactual")
+) %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year, gender = "Both", scenario,
+            estimate    = propaware,
+            lower_95CrI = lci,
+            upper_95CrI = uci,
+            units       = "Proportion of PLHIV aware of status")
+save_ncomms_data(s3a_dat, "supp_s3a_aware_both")
 
 
 
@@ -531,13 +536,13 @@ plot = ggplot() +
     data = diffpooledM,
     aes(y = propaware * 100, x = year),
     color = male_colour,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   geom_line(
     data = diffpooledF,
     aes(y = propaware * 100, x = year),
     color = female_colour,
-    linewidth = 1
+    linewidth = 0.5
   ) +
   # geom_ribbon(data = aggpooledFC,
   #             aes(x = year, ymin = lci, ymax = uci,group = 1),
@@ -551,14 +556,8 @@ plot = ggplot() +
   # geom_line(data = aggpooledFC,aes(y = propaware, x = year), color = "firebrick3",linewidth = 1,linetype = 2)+
   theme_minimal() +
   labs(
-    title = paste0(
-      "Additional Percentage Points of\nStatus Awareness Lost due to Declines:\n ",
-      start_year,
-      "-",
-      end_year
-    ),
     x = NULL,
-    y = "Percentage Points of Status Awareness"
+    y = "Status awareness lost (percentage points)"
   ) +
   scale_x_continuous(breaks = seq(start_year, end_year, 1),
                      limits = c(start_year, 2023)) +
@@ -577,23 +576,32 @@ plot = ggplot() +
     ),
     axis.text.y = element_text(size = 15)
   )
+plot <- plot + theme_ncomms()
 plot
 
-ggsave(
-  plot = plot,
-  file = paste0(path_out, "/paper_propawaredifference.png"),
-  width = 5,
-  height = 5,
-  dpi = 500,
-  scale = 1
-)
+# Figure 3c: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot, "fig3c_aware_diff")
+
+# Figure 3c source data: percentage points lost, men and women
+fig3c_dat <- bind_rows(
+  as.data.frame(diffpooledM) %>% mutate(gender = "Men"),
+  as.data.frame(diffpooledF) %>% mutate(gender = "Women")
+) %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year, gender,
+            estimate    = propaware * 100,
+            lower_95CrI = lci * 100,
+            upper_95CrI = uci * 100,
+            units       = "Status awareness lost (percentage points)")
+save_ncomms_data(fig3c_dat, "fig3c_aware_diff")
 
 
 #====geographical status awarness====
 
 # Get the world map (western sahara missing to align with UNAIDS)
 world <-
-  read_sf("ne_10m_admin_0_countries_vnm/ne_10m_admin_0_countries_vnm.shp")
+  read_sf(here::here(
+    "data/ne_10m_admin_0_countries_vnm/ne_10m_admin_0_countries_vnm.shp"))
 world$name = world$NAME
 
 # Filter for africa_anc
@@ -901,7 +909,7 @@ for (i in 1:length(aware_agg_simul_diff_Female)) {
   cnt = names(aware_agg_simul_diff_Female)[i]
   print(cnt)
   PROPAWARE = subset(
-    aware_agg_simul_female[[cnt]]$out_simul_aware_all,
+    aware_agg_simul_diff_Female[[cnt]]$out_simul_aware_all,
     age = c("15-99"),
     year = 2015:2023,
     sex = "female"
@@ -919,7 +927,7 @@ rownames(propaware_tests_female) = names(aware_agg_simul_diff_Female)
 #create dataframe with col1 = name of country, col2 = data(decline)
 africa_anc_data <-
   data.frame(name = names(aware_agg_simul_diff_Female),
-             hiv_decline = propaware_tests_female$V10 * 100)
+             hiv_decline = propaware_tests_female$V9 * 100)
 
 # Merge with map data
 africa_anc_map <-
@@ -956,7 +964,7 @@ africa_anc_map <-
       !(name %in% black_countries) ~ "Selected Countries",
       #for no data
       is.na(hiv_decline) ~ "No Data",
-      name %in% names(make_country)[7] ~ "Madagascar",
+      name == "Madagascar" ~ "Madagascar",
       # for no decline
       TRUE ~ "Gradient"
     )
@@ -974,8 +982,8 @@ plot_africa_aware_female = ggplot() +
   scale_fill_viridis_c(
     option = "viridis",
     na.value = "grey80",
-    name = "percent (%) change\nin HIV testing",
-    limits = c(0, 50),
+    name = "Percentage points\nlost by 2023",
+    limits = c(-1, 4),
     direction = 1,
     #guide = F
     
@@ -1003,7 +1011,8 @@ plot_africa_aware_female = ggplot() +
     labels = c(
       "Selected Countries" = "No Data",
       "No Data" = "No Decline",
-      "Madagascar" = "29% Madagascar"
+      "Madagascar" = paste0(round(africa_anc_data$hiv_decline[
+        africa_anc_data$name == "Madagascar"], 1), " pp Madagascar")
     )
     
     
@@ -1023,15 +1032,13 @@ plot_africa_aware_female = ggplot() +
                               size = 12)
   ) +
   #labs(title = "ANC")
-  labs(title = "Percent (%) Change in HIV Testing at \nAntenatalcare (ANC) Testing from 2017 to 2023")
+  labs(title = paste0("Percentage Points of Status Awareness\n",
+                      "Lost due to Declines among WLHIV, 2023"))
 
 plot_africa_aware_female
 ggsave(
   plot = plot_africa_aware_female,
-  file = paste0(
-    path_out,
-    "/africa_geograph_ANC female status awareness change from 2023 to 2017.png"
-  ),
+  file = file.path(path_out, "africa_geograph female status awareness lost 2023.png"),
   width = 5,
   height = 5,
   dpi = 500,
@@ -1045,7 +1052,7 @@ for (i in 1:length(aware_agg_simul_diff_Male)) {
   cnt = names(aware_agg_simul_diff_Male)[i]
   print(cnt)
   PROPAWARE = subset(
-    aware_agg_simul_diff_male[[cnt]]$out_simul_aware_all,
+    aware_agg_simul_diff_Male[[cnt]]$out_simul_aware_all,
     age = c("15-99"),
     year = 2015:2023,
     sex = "male"
@@ -1112,7 +1119,7 @@ plot_africa_aware_male = ggplot() +
   scale_fill_viridis_c(
     option = "viridis",
     na.value = "grey80",
-    name = "percent (%) change\nin HIV testing",
+    name = "Percentage points\nlost by 2023",
     limits = c(-1, 4),
     direction = 1,
     #guide = F
@@ -1154,15 +1161,13 @@ plot_africa_aware_male = ggplot() +
                               size = 12)
   ) +
   #labs(title = "ANC")
-  labs(title = "Percent (%) Change in HIV Testing at \nAntenatalcare (ANC) Testing from 2017 to 2023")
+  labs(title = paste0("Percentage Points of Status Awareness\n",
+                      "Lost due to Declines among MLHIV, 2023"))
 
 plot_africa_aware_male
 ggsave(
   plot = plot_africa_aware_male,
-  file = paste0(
-    path_out,
-    "/africa_geograph_ANC male status awareness change from 2023 to 2017.png"
-  ),
+  file = file.path(path_out, "africa_geograph male status awareness lost 2023.png"),
   width = 5,
   height = 5,
   dpi = 500,
@@ -1240,13 +1245,13 @@ for (i in 1:length(aware_agg_simul_female_counter)) {
 
 aggpooledFemalec
 miss95 = vector_female_miss95c
-miss95 = merge(miss95, vector_female_miss95, by = "country", all.x = T)
+miss95 = merge(miss95, vector_female_miss95, by = "country", all = T)
 
-miss95 = merge(miss95, vector_male_miss95c, by = "country", all.x = T)
-miss95 = merge(miss95, vector_male_miss95, by = "country", all.x = T)
+miss95 = merge(miss95, vector_male_miss95c, by = "country", all = T)
+miss95 = merge(miss95, vector_male_miss95, by = "country", all = T)
 names(miss95) = c("country", "femalecounter", "female", "malecounter", "male")
 
-femalemiss95 = miss95[, 1:3]
+femalemiss95 = miss95[!is.na(miss95$femalecounter), 1:3]
 femalemiss95$yearslost = femalemiss95$female - femalemiss95$femalecounter
 
 malemiss95 = miss95[!is.na(miss95$malecounter), c(1, 4, 5)]
@@ -1344,85 +1349,106 @@ africa_map <-
   )
 
 
+# shared Years-late scale for men and women (identical legends merge in
+# 3.7)
+years_late_lvls <- c("Not Late", "1 Years", "2 Years", "3 Years",
+                     "Did Not Reach")
+years_late_cols <- c("Not Late" = "#66c2a4", "1 Years" = "#fff7bc",
+                     "2 Years" = "#fec44f", "3 Years" = "#fe9929",
+                     "Did Not Reach" = "#cc0000")
+years_late_labs <- c("Not late", "1 year", "2 years", "3 years",
+                     "Did not reach")
+
 plot_africa_excess_years_men = ggplot() +
-  
-  # Other layers same as before
   geom_sf(
     data = africa_map %>% filter(category %in% c("No Data", "Selected Countries")),
     aes(fill = category),
-    color = "black"
+    color = "black",
+    linewidth = 0.1
   ) +
   scale_fill_manual(
-    #guide = F,
     name = NULL,
-    values = c(
-      "No Data" = "white",
-      "Selected Countries" = "grey80"
-    ),
-    labels = c("No Data" = "Did Not Reach 95%\nin Counterfactual",
-               "Selected Countries" = "Not Included"),
-    guide = guide_legend(order = 2,
-                         nrow = 2)
+    values = c("No Data" = "white",
+               "Selected Countries" = "grey80"),
+    labels = c("No Data" = "Did not reach 95%\nin counterfactual",
+               "Selected Countries" = "Not included"),
+    guide = guide_legend(order = 2, ncol = 1)
   ) +
   ggnewscale::new_scale_fill() +
-  # Discrete binned layer
   geom_sf(
     data = africa_map %>% filter(category == "Gradient"),
     aes(fill = hiv_decline_category),
-    color = "black"
+    color = "black",
+    linewidth = 0.1
   ) +
-  
-  
-  
   scale_fill_manual(
-    #guide = F,
-    name = "Years \nLate",
-    values = c(
-      "1 Years" = "#fff7bc",
-      "2 Years" = "#fec44f",
-      "3 Years" = "#fe9929",
-      "Did Not Reach" = "#cc0000",
-      "Not Late" = "#66c2a4"
-      
-    ),
-    guide = guide_legend(
-      order = 1,
-      title.position = "left",
-      title.hjust = 0,
-      nrow = 2
-    ),
+    name = "Years late",
+    limits = years_late_lvls,
+    values = years_late_cols,
+    labels = years_late_labs,
+    guide = guide_legend(order = 1, nrow = 2),
     drop = FALSE
   ) +
-  
-  
   theme_minimal() +
-  theme(
-    axis.text = element_blank(),
-    axis.ticks = element_blank(),
-    panel.grid = element_blank(),
-    plot.title = element_text(hjust = 0.5, size = 12),
-    legend.key = element_rect(size = 0.1),
-    legend.position = "bottom"
-    
-  ) +
-  guides(fill = guide_legend(
-    order = 1,
-    title.position = "left",
-    title.hjust = 0,
-    nrow = 2
-  ))
-
-
+  theme(legend.position = "bottom") +
+  theme_ncomms() +
+  map_axes_ncomms()
 
 plot_africa_excess_years_men
 
-ggsave(
-  plot = plot_africa_excess_years_men,
-  file = paste0(path_out, "/plot_africa_excess_years_men.png"),
-  width = 5,
-  height = 5,
-  dpi = 700
-)
+# Figure 3e (men): saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot_africa_excess_years_men, "fig3e_years_late_men")
+
+# 2023 status awareness with 95% CrI per decline country, both scenarios
+# obs : observed awareness list, cf : counterfactual awareness list,
+# sex : "male" or "female", decl : decline countries, yr : year
+# usage: aware_cri(aware_agg_simul_male, aware_agg_simul_male_counter,
+#                  "male", decl_cnt)
+aware_cri <- function(obs, cf, sex, decl, yr = 2023) {
+  out <- list()
+  for (cnt in intersect(decl, intersect(names(obs), names(cf)))) {
+    a_o <- as.data.frame(Agg_simul_aware(obs[[cnt]], sex = sex))
+    a_c <- as.data.frame(Agg_simul_aware(cf[[cnt]], sex = sex))
+    a_o <- a_o[a_o$year == yr, ]
+    a_c <- a_c[a_c$year == yr, ]
+    out[[cnt]] <- data.frame(
+      country                              = cnt,
+      aware2023_observed                   = a_o$propaware,
+      aware2023_observed_lower_95CrI       = a_o$lci,
+      aware2023_observed_upper_95CrI       = a_o$uci,
+      aware2023_counterfactual             = a_c$propaware,
+      aware2023_counterfactual_lower_95CrI = a_c$lci,
+      aware2023_counterfactual_upper_95CrI = a_c$uci)
+  }
+  do.call(rbind, out)
+}
+
+# countries with a decline have a counterfactual simulation (as in
+# undiag_excess() in 3.3.2)
+decl_cnt <- names(Filter(Negate(is.null),
+                         lapply(make_country, `[[`, "counter_simul")))
+fig3e_units <- paste0("estimate: years late reaching the first 95 due ",
+                      "to declines; aware2023: proportion of PLHIV ",
+                      "aware of status in 2023")
+
+# Figure 3e source data (men): modelled countries only (all others drawn
+# grey, "Not included"); estimate NA where 95% was not reached; 2023
+# status awareness (95% CrI) in both scenarios, NA where no decline
+fig3e_men_dat <- sf::st_drop_geometry(africa_map) %>%
+  filter(category != "Selected Countries") %>%
+  transmute(country  = name,
+            gender   = "Men",
+            category = ifelse(category == "No Data",
+                              "Did not reach 95% in counterfactual",
+                              years_late_labs[match(
+                                as.character(hiv_decline_category),
+                                years_late_lvls)]),
+            estimate = ifelse(hiv_decline == 999, NA, hiv_decline)) %>%
+  left_join(aware_cri(aware_agg_simul_male, aware_agg_simul_male_counter,
+                      "male", decl_cnt), by = "country") %>%
+  mutate(units = fig3e_units) %>%
+  arrange(country)
+save_ncomms_data(fig3e_men_dat, "fig3e_years_late_men")
 
 
 ###---guide----
@@ -1482,7 +1508,7 @@ plot_africa_excess_years_men
 
 ggsave(
   plot = plot_africa_excess_years_men,
-  file = paste0(path_out, "/plot_africa_excess_years_men guide12_30.png"),
+  file = file.path(path_out, "plot_africa_excess_years_men guide12_30.png"),
   width = 5,
   height = 5,
   dpi = 700
@@ -1574,68 +1600,63 @@ africa_map <-
   )
 
 plot_africa_excess_years_women = ggplot() +
-  
-  # Discrete binned layer
-  geom_sf(
-    data = africa_map %>% filter(category == "Gradient"),
-    aes(fill = hiv_decline_category),
-    color = "black"
-  ) +
-  
-  scale_fill_manual(
-    #guide = F,
-    name = "Years \nLate",
-    values = c(
-      "1 Years" = "#fff7bc",
-      "2 Years" = "#fec44f",
-      "3 Years" = "#fe9929",
-      "Did Not Reach" = "#cc0000",
-      "Not Late" = "#66c2a4"
-      
-    ),
-    drop = FALSE
-  ) +
-  
-  ggnewscale::new_scale_fill() +
-  
-  # Other layers same as before
   geom_sf(
     data = africa_map %>% filter(category %in% c("No Data", "Selected Countries")),
     aes(fill = category),
-    color = "black"
+    color = "black",
+    linewidth = 0.1
   ) +
   scale_fill_manual(
-    #guide = T,
     name = NULL,
-    values = c(
-      "No Data" = "white",
-      "Selected Countries" = "grey80"
-    ),
-    labels = c("No Data" = "Did not reach 95%\nin Counterfactual",
-               "Selected Countries" = "Not Included")
+    values = c("No Data" = "white",
+               "Selected Countries" = "grey80"),
+    labels = c("No Data" = "Did not reach 95%\nin counterfactual",
+               "Selected Countries" = "Not included"),
+    guide = guide_legend(order = 2, ncol = 1)
   ) +
-  
-  
+  ggnewscale::new_scale_fill() +
+  geom_sf(
+    data = africa_map %>% filter(category == "Gradient"),
+    aes(fill = hiv_decline_category),
+    color = "black",
+    linewidth = 0.1
+  ) +
+  scale_fill_manual(
+    name = "Years late",
+    limits = years_late_lvls,
+    values = years_late_cols,
+    labels = years_late_labs,
+    guide = guide_legend(order = 1, nrow = 2),
+    drop = FALSE
+  ) +
   theme_minimal() +
-  theme(
-    axis.text = element_blank(),
-    axis.ticks = element_blank(),
-    panel.grid = element_blank(),
-    plot.title = element_text(hjust = 0.5, size = 12),
-    legend.key = element_rect(size = 0.1)
-  ) +
-  
-  labs(title = "Excess Years Before Countries Reached\nUNAIDS First 95 in Women Due to Declines")
+  theme(legend.position = "bottom") +
+  theme_ncomms() +
+  map_axes_ncomms()
 
 plot_africa_excess_years_women
 
-ggsave(
-  plot = plot_africa_excess_years_women,
-  file = paste0(path_out, "/plot_africa_excess_years_women.png"),
-  width = 5,
-  height = 5,
-  dpi = 700
-)
+# Figure 3e (women): saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot_africa_excess_years_women, "fig3e_years_late_women")
+
+# Figure 3e source data (women): modelled countries only (all others drawn
+# grey, "Not included"); estimate NA where 95% was not reached; 2023
+# status awareness (95% CrI) in both scenarios, NA where no decline
+fig3e_women_dat <- sf::st_drop_geometry(africa_map) %>%
+  filter(category != "Selected Countries") %>%
+  transmute(country  = name,
+            gender   = "Women",
+            category = ifelse(category == "No Data",
+                              "Did not reach 95% in counterfactual",
+                              years_late_labs[match(
+                                as.character(hiv_decline_category),
+                                years_late_lvls)]),
+            estimate = ifelse(hiv_decline == 999, NA, hiv_decline)) %>%
+  left_join(aware_cri(aware_agg_simul_female, aware_agg_simul_female_counter,
+                      "female", decl_cnt), by = "country") %>%
+  mutate(units = fig3e_units) %>%
+  arrange(country)
+save_ncomms_data(fig3e_women_dat, "fig3e_years_late_women")
 
 
 
@@ -1673,7 +1694,7 @@ for (i in 1:length(aware_agg_simul_diff_Male)) {
   
 }
 # ----unaware----
-# make_country = readRDS("data/make_country_simul_final.rds")
+# make_country = readRDS(here::here("data/make_country_simul_final.rds"))
 unaware_pre = as.data.frame(matrix(nrow = 465, ncol = 3000, data = 0))
 unaware_counter_pre = as.data.frame(matrix(nrow = 465, ncol = 3000, data = 0))
 
@@ -2017,7 +2038,7 @@ unaware_plot = ggplot(unaware) +
       end_year
     ),
     x = NULL,
-    y = "Number of Undiagosed PLHIV (millions)"
+    y = "Undiagnosed PLHIV (millions)"
   ) +
   scale_linetype_manual(
     name = "Scenario",
@@ -2066,15 +2087,25 @@ unaware_plot = ggplot(unaware) +
 #   ))
 #
 
+unaware_plot <- unaware_plot + theme_ncomms()
 unaware_plot
 
-ggsave(
-  plot = unaware_plot,
-  file = paste0(path_out, "/unaware legend.png"),
-  width = 5,
-  height = 5,
-  dpi = 700
-)
+# Supplementary Figure S3d: saved for "3.8 supplement figure assembly.R"
+save_ncomms_panel(unaware_plot, "supp_s3d_undiagnosed")
+
+# Supplementary Figure S3d source data: undiagnosed PLHIV in millions
+s3d_dat <- unaware %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year,
+            gender      = ifelse(sex == "Male", "Men", "Women"),
+            scenario    = ifelse(count == "observed", "Observed",
+                                 "Counterfactual"),
+            estimate    = mid / 1e6,
+            lower_95CrI = lower / 1e6,
+            upper_95CrI = upper / 1e6,
+            units       = "Undiagnosed PLHIV (millions)") %>%
+  arrange(gender, scenario, year)
+save_ncomms_data(s3d_dat, "supp_s3d_undiagnosed")
 
 #use unaware tot
 unaware_tot = as.data.frame(matrix(nrow = 465, ncol = 3006, data = 0))
@@ -2143,7 +2174,7 @@ unaware_plot_tot = ggplot(unaware_tot_p) +
     ),
     position = pd,
     alpha = 1,
-    linewidth = 0.6,
+    linewidth = 0.3,
     width = 0.5
   ) +
   geom_errorbar(
@@ -2155,7 +2186,7 @@ unaware_plot_tot = ggplot(unaware_tot_p) +
     ),
     position = pd,
     alpha = 1,
-    linewidth = 0.2,
+    linewidth = 0.15,
     width = 0.5
   ) +
   #geom_area(aes(x = year,y=upper,group = count, fill = count),alpha = 0.2)+
@@ -2164,14 +2195,8 @@ unaware_plot_tot = ggplot(unaware_tot_p) +
                      breaks = c(2015:2023)) +
   theme_minimal() +
   labs(
-    title = paste0(
-      "Additional Number of Undiagnosed \nPLHIV among Countries with a Decline: \n",
-      start_year,
-      "-",
-      end_year
-    ),
     x = NULL,
-    y = "Number of Undiagosed PLHIV (Thousands)"
+    y = "Additional undiagnosed PLHIV (thousands)"
   ) +
   scale_fill_manual(name = "Sex",
                     values = c("Male" = "steelblue",
@@ -2196,15 +2221,23 @@ unaware_plot_tot = ggplot(unaware_tot_p) +
   )
 
 
+unaware_plot_tot <- unaware_plot_tot + theme_ncomms()
 unaware_plot_tot
 
-ggsave(
-  plot = unaware_plot_tot,
-  file = paste0(path_out, "/unaware difference.png"),
-  width = 5,
-  height = 5,
-  dpi = 700
-)
+# Figure 3d: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(unaware_plot_tot, "fig3d_undiagnosed")
+
+# Figure 3d source data: additional undiagnosed PLHIV in thousands
+fig3d_dat <- unaware_tot_p %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year,
+            gender      = ifelse(sex == "Male", "Men", "Women"),
+            estimate    = mid / 1000,
+            lower_95CrI = lower / 1000,
+            upper_95CrI = upper / 1000,
+            units       = "Additional undiagnosed PLHIV (thousands)") %>%
+  arrange(gender, year)
+save_ncomms_data(fig3d_dat, "fig3d_undiagnosed")
 # find proportion unaware
 unaware_tot = as.data.frame(matrix(nrow = 465, ncol = 3006, data = 0))
 unaware_tot = cbind(make_country[[i]]$simul$unaware$unaware[, 1:5],

@@ -1,11 +1,12 @@
 hivdemo_proj_list <- readRDS(here::here("data/hivdemo_proj_dt_cnt.rds"))
 
-pmtct_list <- readRDS("data/pmtct_list_cnt.rds")
-
-source(here::here("1.0 simmod.R"))
-source(here::here("1.1 tot test out.R"))
-source(here::here("0.6 time dx functions.R"))
-source(here::here("0.5 simul-aware-functions.R"))
+pmtct_list <- readRDS(here::here("data/pmtct_list_cnt.rds"))
+make_country = readRDS(here::here("data/make_country_simul_final.rds"))
+source(here::here("R/1.0 simmod.R"))
+source(here::here("R/1.1 tot test out.R"))
+source(here::here("R/0.6 time dx functions.R"))
+source(here::here("R/0.5 simul-aware-functions.R"))
+source(here::here("R/0.4 functions.R"))
 library(Rcpp)
 library(Matrix)
 library(first90)
@@ -17,7 +18,7 @@ library(gridExtra)
 library(data.table)
 
 
-img_dir <- here::here("outputs/AHD/", "country_png")
+img_dir <- here::here("outputs/country_png")
 dir.create(img_dir, recursive = TRUE, showWarnings = FALSE)
 
 # safe filename
@@ -49,7 +50,7 @@ make_country$Niger$survey_hts[(make_country$Niger$survey_hts$year == 2012 &
                                  make_country$Niger$survey_hts$hivstatus == "positive"),7:10] = c(0.00500000, 0.17320508, 0.000000000, 0.3394757)
 
 
-for(cnt in sort(namelist)){
+for(cnt in sort(namelist)[26]){
   if(is.null(make_country[[cnt]]$aware_both)){ 
     next
   }
@@ -67,303 +68,6 @@ for(cnt in sort(namelist)){
   id <- gsub("(^-|-$)", "", id)
   
   cat(sprintf("\n\n## %s {#%s}\n\n", cnt, id))
-    
-    
-    ## ttd----
-    malettd = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_male$out_simul_tdx_all,year = 2015:2023,sex = "male")
-    femalettd = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_female$out_simul_tdx_all,year = 2015:2023,sex = "female")
-    
-    start_year = 2015
-    end_year = 2023
-    col = "firebrick3"
-    col2 = "steelblue"
-    
-    
-    
-    if(is.null(make_country[[cnt]]$tdx_male_counter)){
-      
-      maxttm = max(max(c(malettd$time_dx_uci),max(c(femalettd$time_dx_uci))))
-      
-      
-      plotttm = ggplot() +
-        geom_ribbon(data = malettd,
-                    aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci,group = 1),
-                    fill = col2,
-                    alpha = 0.3) +
-        geom_line(data = malettd,aes(y = time_dx, x = year), color = col2,linewidth = 1)+
-        theme_minimal() +
-        labs(title = paste0("Median Time to Diagnosis or AIDS Death\namong Men in ",cnt," between ",start_year," and ",end_year), 
-             x = "Year", 
-             y = "Median Years to Diagnosis or AIDS Death")+
-        scale_x_continuous(breaks = c(seq(start_year, end_year, 1),2023),
-                           limits = c(start_year, 2023))+
-        scale_y_continuous(limits = c(0,maxttm))+
-        theme(
-          axis.title.x = element_text(size = 12),
-          axis.text.x = element_text(size = 10),
-          axis.text.y = element_text(size = 10),
-        )
-      
-      
-      plotttf = ggplot() +
-        geom_ribbon(data = femalettd,
-                    aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci,group = 1),
-                    fill = col,
-                    alpha = 0.2)+
-        geom_line(data = femalettd,aes(y = time_dx, x = year), color = col,linewidth = 1)+
-        theme_minimal() +
-        labs(title = paste0("Median Time to Diagnosis or AIDS Death\namong Women in ",cnt," between ",start_year," and ",end_year), 
-             x = "Year", 
-             y = "Median Years to Diagnosis or AIDS Death")+
-        scale_x_continuous(breaks = c(seq(start_year, end_year, 1),2023),
-                           limits = c(start_year, 2023))+
-        scale_y_continuous(limits = c(0,maxttm))+
-        theme(
-          axis.title.x = element_text(size = 12),
-          axis.text.x = element_text(size = 10),
-          axis.text.y = element_text(size = 10),
-        )
-      
-      
-    } else if(!is.null(make_country[[cnt]]$tdx_male_counter)){
-      
-      malettd_counter = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_male_counter$out_simul_tdx_all,year = 2015:2023,sex = "male")
-      femalettd_counter = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_female_counter$out_simul_tdx_all,year = 2015:2023,sex = "female")
-      
-      maxttm = max(max(c(malettd$time_dx_uci,malettd_counter$time_dx_uci),max(c(femalettd$time_dx_uci,femalettd_counter$time_dx_uci))))
-                       
-      
-      plotttf = ggplot() +
-        #female
-        geom_ribbon(data = femalettd,
-                    aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci,group = 1),
-                    fill = col,
-                    alpha = 0.3)+
-        geom_line(data = femalettd,aes(y = time_dx, x = year), color = col,linewidth = 1)+
-        #female counter
-        geom_ribbon(data = femalettd_counter,
-                    aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci,group = 1),
-                    fill = col,
-                    alpha = 0.2)+
-        geom_line(data = femalettd_counter,aes(y = time_dx, x = year), color = col,linewidth = 1,linetype = 2)+
-        theme_minimal() +
-        labs(title = paste0("Observed and Counterfactual Median Time to Diagnosis or AIDS Death\namong Women in ",cnt," between ",start_year," and ",end_year), 
-             x = "Year", 
-             y = "Median Years to Diagnosis or AIDS Death")+
-        scale_x_continuous(breaks = c(seq(start_year, end_year, 1),2023),
-                           limits = c(start_year, 2023))+
-        scale_y_continuous(limits = c(0,maxttm))+
-        # #Add legend for Line 1
-        annotate("segment", x = 2016.1,xend = 2016.4,y = maxttm*0.1,yend = maxttm*0.1 ,color = "firebrick3", linewidth = 1,linetype = 2)+
-        annotate("segment", x = 2016.6,xend = 2017,y = maxttm*0.1,yend = maxttm*0.1 ,color = "firebrick3", linewidth = 1)+
-        annotate("text", x = 2015.3, y = maxttm*0.1, label = "Female", color = "firebrick3", hjust = 0, vjust = 0.4)+
-        annotate("text", x = 2016.24, y = maxttm*0.32, label = "Observed", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
-        annotate("text", x = 2015.27, y = maxttm*0.40, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
-        theme(
-          axis.title.x = element_text(size = 12),
-          axis.text.x = element_text(size = 10),
-          axis.text.y = element_text(size = 10),
-        )
-      
-      
-      plotttm = ggplot() +
-        #male 
-        geom_ribbon(data = malettd,
-                    aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci,group = 1),
-                    fill = col2,
-                    alpha = 0.4) +
-        geom_line(data = malettd,aes(y = time_dx, x = year), color = col2,linewidth = 1)+
-        #male counter
-        geom_ribbon(data = malettd_counter,
-                    aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci,group = 1),
-                    fill = col2,
-                    alpha = 0.3) +
-        geom_line(data = malettd_counter,aes(y = time_dx, x = year), color = col2,linewidth = 1,linetype = 2)+
-        theme_minimal() +
-        labs(title = paste0("Observed and Counterfactual Median Time to Diagnosis or AIDS Death\namong Men in ",cnt," between ",start_year," and ",end_year), 
-             x = "Year", 
-             y = "Median Years to Diagnosis or AIDS Death")+
-        scale_x_continuous(breaks = c(seq(start_year, end_year, 1),2023),
-                           limits = c(start_year, 2023))+
-        scale_y_continuous(limits = c(0,maxttm))+
-        # #Add legend for Line 1
-        annotate("segment", x = 2016.1,xend = 2016.4,y = maxttm*0.1,yend = maxttm*0.1 ,color = "steelblue", linewidth = 1,linetype = 2)+
-        annotate("segment", x = 2016.6,xend = 2017,y = maxttm*0.1,yend = maxttm*0.1 ,color = "steelblue", linewidth = 1)+
-        annotate("text", x = 2015.3, y = maxttm*0.1, label = "Male", color = "steelblue", hjust = 0, vjust = 0.4)+
-        annotate("text", x = 2016.24, y = maxttm*0.32, label = "Observed", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
-        annotate("text", x = 2015.27, y = maxttm*0.40, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
-        theme(
-          axis.title.x = element_text(size = 12),
-          axis.text.x = element_text(size = 10),
-          axis.text.y = element_text(size = 10),
-        )
-      
-      
-    }
-    
-    
-    
-    
-    ## aware----
-    sex1 = "Female"
-    sex2 = "Male"
-    
-    var = paste0("aggpooled",sex1)
-    varc = paste0("aggpooled",sex1,"C")
-    var2 = paste0("aggpooled",sex2)
-    varc2 = paste0("aggpooled",sex2,"C")
-    
-    
-    if(sex1 == "Female"){
-      col = "firebrick3"
-      col2 = "steelblue"
-    }else{
-      col = "steelblue"
-      col2 = "firebrick3"
-      
-    }
-    
-    aggpooledMale = Agg_simul_aware(make_country[[cnt]]$aware_male,age = c("15-99"),year = 2015:2023,sex = "male")
-    aggpooledFemale = Agg_simul_aware(make_country[[cnt]]$aware_female,age = c("15-99"),year = 2015:2023,sex = "female")
-    
-    
-    
-    start_year = 2015
-    end_year = 2023
-    
-    if(is.null(make_country[[cnt]]$aware_male_counter)){
-      
-      maxaware = max(c(aggpooledFemale$uci,aggpooledMale$uci))
-      
-      awareplotfemale = ggplot() +
-        geom_ribbon(data = get(var), 
-                    aes(x = year, ymin = lci, ymax = uci,group = 1), 
-                    fill = col, 
-                    alpha = ifelse(sex1 == "female",0.2,0.3)) +
-        
-        geom_line(data = get(var),aes(y = propaware, x = year), color = col,linewidth = 1)+
-        
-        geom_hline(yintercept = 0.95,linetype = 3)+
-        theme_minimal() +
-        labs(title = paste0("Proportion WLHIV Aware of Their Status in ",cnt,": ",start_year,"-",end_year), 
-             x = "Year", 
-             y = "Proportion WLHIV aware ")+
-        scale_x_continuous(breaks = seq(start_year, end_year, 1),
-                           limits = c(start_year, 2023))+
-        scale_y_continuous(limits = c(0,1),breaks = c(seq(0.00, 0.95, 0.20),0.95))+
-        theme(
-          axis.title.x = element_text(size = 12),
-          axis.text.x = element_text(size = 10),
-          axis.text.y = element_text(size = 10),
-        )
-      awareplotfemale
-    } else if(!is.null(make_country[[cnt]]$aware_male_counter)){
-      
-      
-      aggpooledFemaleC = Agg_simul_aware(make_country[[cnt]]$aware_female_counter,age = c("15-99"),year = 2015:2023,sex = "female")
-      
-      
-      awareplotfemale = ggplot() +
-        # women
-        geom_ribbon(data = get(var), 
-                    aes(x = year, ymin = lci, ymax = uci,group = 1), 
-                    fill = col, 
-                    alpha = ifelse(sex1 == "female",0.2,0.3)) +
-        
-        geom_line(data = get(var),aes(y = propaware, x = year), color = col,linewidth = 1)+
-        #women counter
-        geom_ribbon(data = get(varc),
-                    aes(x = year, ymin = lci, ymax = uci,group = 1),
-                    fill = col2,
-                    alpha = ifelse(sex1 == "female",0.2,0.3)) +
-        geom_line(data = get(varc),aes(y = propaware, x = year), color = col,linewidth = 1,linetype = 2)+
-        geom_hline(yintercept = 0.95,linetype = 3)+
-        theme_minimal() +
-        labs(title = paste0("Proportion WLHIV Aware of Their Status in ",cnt,": ",start_year,"-",end_year), 
-             x = "Year", 
-             y = "Proportion WLHIV aware ")+
-        scale_x_continuous(breaks = seq(start_year, end_year, 1),
-                           limits = c(start_year, 2023))+
-        scale_y_continuous(limits = c(0,1),breaks = c(seq(0.00, 0.95, 0.20),0.95))+
-        annotate("segment", x = 2020.3,xend = 2020.8,y = 0.1,yend = 0.1 ,color = col, linewidth = 1)+
-        annotate("segment", x = 2020.3,xend = 2020.8,y = 0.17,yend = 0.17 ,color = col, linewidth = 1,linetype = "dashed")+
-        annotate("text", x = 2020.9, y = 0.1, label = "Observed", color = "black", hjust = 0, vjust = 0.5)+
-        annotate("text", x = 2020.9, y = 0.17, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5)+
-        theme(
-          axis.title.x = element_text(size = 12),
-          axis.text.x = element_text(size = 10),
-          axis.text.y = element_text(size = 10),
-        )
-      awareplotfemale
-      
-    }
-    
-    if(is.null(make_country[[cnt]]$aware_male_counter)){
-      
-      
-      awareplotmale = ggplot() +
-        geom_ribbon(data = get(var2), 
-                    aes(x = year, ymin = lci, ymax = uci,group = 1), 
-                    fill = col2, 
-                    alpha = ifelse(sex2 == "female",0.2,0.3)) +
-        
-        geom_line(data = get(var2),aes(y = propaware, x = year), color = col2,linewidth = 1)+
-        
-        geom_hline(yintercept = 0.95,linetype = 3)+
-        theme_minimal() +
-        labs(title = paste0("Proportion MLHIV Aware of Their Status in ",cnt,": ",start_year,"-",end_year), 
-             x = "Year", 
-             y = "Proportion MLHIV aware ")+
-        scale_x_continuous(breaks = seq(start_year, end_year, 1),
-                           limits = c(start_year, 2023))+
-        scale_y_continuous(limits = c(0,1),breaks = c(seq(0.00, 0.95, 0.20),0.95))+
-        theme(
-          axis.title.x = element_text(size = 12),
-          axis.text.x = element_text(size = 10),
-          axis.text.y = element_text(size = 10),
-        )
-      awareplotmale
-    } else if(!is.null(make_country[[cnt]]$aware_male_counter)){
-      
-      
-      aggpooledMaleC = Agg_simul_aware(make_country[[cnt]]$aware_male_counter,age = c("15-99"),year = 2015:2023,sex = "male")
-      
-      
-      awareplotmale = ggplot() +
-        # women
-        geom_ribbon(data = get(var2), 
-                    aes(x = year, ymin = lci, ymax = uci,group = 1), 
-                    fill = col2, 
-                    alpha = ifelse(sex2 == "female",0.2,0.4)) +
-        
-        geom_line(data = get(var2),aes(y = propaware, x = year), color = col2,linewidth = 1)+
-        #women counter
-        geom_ribbon(data = get(varc2),
-                    aes(x = year, ymin = lci, ymax = uci,group = 1),
-                    fill = col2,
-                    alpha = ifelse(sex2 == "female",0.2,0.3)) +
-        geom_line(data = get(varc2),aes(y = propaware, x = year), color = col2,linewidth = 1,linetype = 2)+
-        geom_hline(yintercept = 0.95,linetype = 3)+
-        theme_minimal() +
-        labs(title = paste0("Proportion MLHIV Aware of Their Status in ",cnt,": ",start_year,"-",end_year), 
-             x = "Year", 
-             y = "Proportion MLHIV aware ")+
-        scale_x_continuous(breaks = seq(start_year, end_year, 1),
-                           limits = c(start_year, 2023))+
-        scale_y_continuous(limits = c(0,1),breaks = c(seq(0.00, 0.95, 0.20),0.95))+
-        annotate("segment", x = 2020.3,xend = 2020.8,y = 0.1,yend = 0.1 ,color = "steelblue", linewidth = 1)+
-        annotate("segment", x = 2020.3,xend = 2020.8,y = 0.17,yend = 0.17 ,color = "steelblue", linewidth = 1,linetype = "dashed")+
-        annotate("text", x = 2020.9, y = 0.1, label = "Observed", color = "black", hjust = 0, vjust = 0.5)+
-        annotate("text", x = 2020.9, y = 0.17, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5)+
-        theme(
-          axis.title.x = element_text(size = 12),
-          axis.text.x = element_text(size = 10),
-          axis.text.y = element_text(size = 10),
-        )
-      awareplotmale
-      
-    }
-    
     
     
     
@@ -531,29 +235,21 @@ for(cnt in sort(namelist)){
   vct_pos        <- vct_pos        + panel_align_theme
   anc            <- anc            + panel_align_theme
   anc_pos        <- anc_pos        + panel_align_theme
-  plotttm        <- plotttm        + panel_align_theme
-  plotttf        <- plotttf        + panel_align_theme
-  awareplotmale  <- awareplotmale  + panel_align_theme
-  awareplotfemale<- awareplotfemale+ panel_align_theme
   
   
   design <- "
   AB
   CD
   EF
-  GH
-  IJ
   "
   
   final_plot <- wrap_plots(
     A = vct,            B = vct_pos,
     C = anc,            D = anc_pos,
     E = survey_plot,    F = survey_plot_pos,
-    G = plotttm,        H = plotttf,
-    I = awareplotmale,  J = awareplotfemale,
     design = design
   ) + plot_layout(
-    heights = c(0.8, 0.8, 1, 0.8, 0.8),  # row heights now apply to BOTH columns
+    heights = c(0.8, 0.8, 1),  # row heights now apply to BOTH columns
     widths  = c(1, 1)
   )
   print(final_plot)

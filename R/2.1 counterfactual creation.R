@@ -1,4 +1,7 @@
 
+library(dplyr)
+make_country = readRDS(here::here("data/make_country_simul.rds"))
+
 Counter_years_fun <- function(make_country){
   # for usage of fp based parameters ie h.ag.span(identical across countries)
   fp = make_country[[1]]$fp
@@ -15,7 +18,6 @@ Counter_years_fun <- function(make_country){
   
   # find group indices( convert mod total pop age spans *66* to HTS rate age spans *9*)
   group_indices <- rep(seq_along(fp$ss$h.ag.span[1:9]), fp$ss$h.ag.span[1:9])  # Expands to match asfr rows
-  i = 26
   for(i in 1:length(make_country)){
     cnt = names(make_country)[i]
     print(cnt)
@@ -223,8 +225,9 @@ counter_years_anc = data.frame(
 
 )
 
-for(i in 1:length(make_country)){
-  cnt = names(make_country)[i]
+#for(i in 1:length(make_country)){
+for(i in c(1:5,7:37)){
+    cnt = names(make_country)[i]
   print(cnt)
   out_test <- expand.grid(year = 2016:2023, outcome = "numbertests",
                           agegrp = "15+", sex = "both", hivstatus = "all",modality = "anc")
@@ -304,8 +307,8 @@ human_counter_years_ANC[,c(1,2,3)] %>%
 
 
 saveRDS(
-  object = counter_years,
-  file = here::here('data/counter_anc_years.rds')
+  object = counter_years_anc,
+  file = here::here("data/counter_anc_years.rds")
 )
 
 # ---- identify combined declines ----

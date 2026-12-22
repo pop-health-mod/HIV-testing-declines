@@ -1,22 +1,23 @@
 
-source(here::here("1.0 simmod.R"))
-source(here::here("1.1 tot test out.R"))
+source(here::here("R/1.0 simmod.R"))
+source(here::here("R/1.1 tot test out.R"))
+make_country = readRDS(here::here("data/make_country_simul.rds"))
 
-counter_year <- read_rds("anc testing/data/counter_years.rds")
-counter_anc_years <- read_rds("anc testing/data/counter_anc_years.rds")
+counter_years <- readRDS(here::here("data/counter_years.rds"))
+counter_anc_years <- readRDS(here::here("data/counter_anc_years.rds"))
 
-path_anc <- here::here("anc testing")
 
 # extract the PMTCT information from the Spectrum files
-pmtct_list <- readRDS(paste0(path_anc, "/data/pmtct_list_cnt.rds"))
+pmtct_list <- readRDS(here::here("data/pmtct_list_cnt.rds"))
 
 # extract the HIV/demographic projections
-hivdemo_proj_list <- readRDS(paste0(path_anc, "/data/hivdemo_proj_dt_cnt.rds"))
+hivdemo_proj_list <- readRDS(here::here("data/hivdemo_proj_dt_cnt.rds"))
 
 
 # adjust for specific country runs
 #remove chad for later run
-cntlist = names(make_country)[c(-6)]
+cntlist = names(make_country)[c(10)]
+#cntlist = names(make_country)[6]
 
 for (country in make_country) {
   
@@ -29,7 +30,7 @@ for (country in make_country) {
         #break()
         fp <- make_country[[cnt]]$fp
         pgrm_dat <- first90::select_prgmdata(make_country[[cnt]]$prgm_dat, cnt = cnt)
-        survey_hts <- first90::select_hts(make_country[[cnt]]$survey_hts, cnt = cnt, age_group <- c('15-24','25-34','35-49'))
+        survey_hts <- first90::select_hts(make_country[[cnt]]$survey_hts, cnt = cnt, age_group = c('15-24','25-34','35-49'))
         mod = make_country[[cnt]]$mod
         opt = make_country[[cnt]]$opt
         
@@ -129,7 +130,7 @@ for (country in make_country) {
           
           # anc tested and tested anc pos
           anc_tested <-
-            as.integer(colSums(pmtct$anc_test[c(2, 5), valid_cols], na.rm = T))
+            as.integer(colSums(pmtct$anc_test[c(2, 5), valid_cols, drop = FALSE], na.rm = T))
           anc_pos <- as.integer(pmtct$anc_test[3, valid_cols])
           
           # Extract birth indices
@@ -171,8 +172,8 @@ for (country in make_country) {
             # adjust anctest
             pmtct_1$anc_test[, Years_anc] = pmtct$anc_test[, which(names(pmtct$anc_test) == year_start)]
             # if needed adjust recive/need pmtct, all countries should have anctest but just incase one year is missing.
-            pmtct_1$receivepmtct[names(pmtct_1$receivepmtct) %in% Years_anc] = pmtct$receivepmtct[names(pmtct_1$receivepmtct) %in% Years_anc]
-            pmtct_1$needpmtct[names(pmtct_1$needpmtct) %in% Years_anc] = pmtct$needpmtct[names(pmtct_1$needpmtct) %in% Years_anc]
+            pmtct_1$receivepmtct[names(pmtct_1$receivepmtct) %in% Years_anc] = pmtct$receivepmtct[[year_start]]
+            pmtct_1$needpmtct[names(pmtct_1$needpmtct) %in% Years_anc] = pmtct$needpmtct[[year_start]]
           }
         }
         fp = create_anc_param(opt$par,fp,pmtct,hivdemo_proj)
@@ -197,11 +198,11 @@ for (country in make_country) {
         # 
         # saveRDS(
         #   object = simul,
-        #   file = paste0(here::here('outputs/AHD/cnt'),'/make_country_simul_final ',cnt,'.rds')
+        #   file = paste0(here::here('outputs/cnt'),'/make_country_simul_final ',cnt,'.rds')
         # )
         
         #save each version in case of crash
-        saveRDS(object = counter_simul, file = paste0(here::here('outputs/AHD/cnt'),'/make_country_simul_final_counter ',cnt,'.rds'))
+        saveRDS(object = counter_simul, file = here::here("data/cnt", paste0("make_country_simul_final_counter ", cnt, ".rds")))
         
         
       },
@@ -218,7 +219,7 @@ for (country in make_country) {
   
 }
 
-saveRDS(object = make_country, file = here::here('outputs/AHD/make_country_simul_final.rds'))
+saveRDS(object = make_country, file = here::here('data/make_country_simul_final.rds'))
 
 
 

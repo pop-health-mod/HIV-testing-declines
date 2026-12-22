@@ -26,7 +26,7 @@ simmod_anc_t <- function(fp, anc_true = TRUE, VERSION = "C") {
     ## Attach state space variables
     invisible(list2env(fp$ss, environment())) # put ss variables in environment for convenience
     if (anc_true == FALSE | is.null(fp$anc_rate)) {
-      fp$anc_diagn_rate <- array(0, c(hDS, hAG, NG, 2, PROJ_YEARS))
+      fp$anc_diagn_rate <- array(0, c(hDS, hAG, NG, 5, PROJ_YEARS))
       fp$anc_rate <- array(0, c(hAG, NG, 2, PROJ_YEARS))
     }
   
@@ -38,7 +38,7 @@ simmod_anc_t <- function(fp, anc_true = TRUE, VERSION = "C") {
       ## 1: calendar year (>= Spectrum 5.2)
       fp$projection_period_int <- match(fp$projection_period, c("midyear", "calendar")) - 1L # -1 for 0-based indexing
       
-      sourceCpp(paste0(here::here("src"), "/eppasmancretestC.cpp"))
+      sourceCpp(here::here("src", "eppasmancretestC.cpp"))
       
       mod <- eppasmancC(fp)
       attr(mod, "hivtests") <- attr(mod,"vcttests") + attr(mod,"anctests")
@@ -1176,7 +1176,7 @@ create_anc_param <- function(theta, fp, pmtct, hivdemo_proj, subvar = list(), ve
       
     }
     #earliest start is 2004
-    anc_tests_prob[1:34] = 0
+    anc_tests_prob[seq_len(2004 - fp$ss$proj_start)] = 0
     
     # retesting due to parity and other mechanisms of retesting
     or_anc <-  1 + plogis(theta[n_k3+2]) * (10-1)
@@ -1225,7 +1225,7 @@ create_anc_param <- function(theta, fp, pmtct, hivdemo_proj, subvar = list(), ve
     anc_rate[, 2, , ] <- sweep(anc_rate[, 2, , , drop = FALSE], 4, ANC1_overcounting, "*")
     
     # multiply by probability of being tested at anc if already on art
-    anc_diagn_rate[, , 2, 5, ] <- sweep(anc_diagn_rate[, , 2, 2, , drop = FALSE], 5, anc_known_pos, "*")
+    anc_diagn_rate[, , 2, 5, ] <- sweep(anc_diagn_rate[, , 2, 5, , drop = FALSE], 5, anc_known_pos, "*")
     
     anc_rate[, 1, , ] <- 0
     anc_diagn_rate[, , 1, , ] <- 0
@@ -1394,6 +1394,7 @@ ll_hts_anc<- function (theta, fp, likdat, pmtct, hivdemo_proj, verboise = FALSE,
     fp <- create_anc_param(theta, fp, pmtct, hivdemo_proj)
     
     mod <- simmod_anc_t(fp, anc_true = T)
+    VERBOSE <- NULL
     
     if (anc == TRUE) {
       if (verboise == TRUE) {
@@ -1596,7 +1597,7 @@ ll_prgdat_anc <- function (mod, fp, dat,verboise = F) {
     
     penalty_f <- theta[1:n_k1][-1] - theta[1:n_k1][-n_k1]
     penalty_rr_dxunt <- theta[(n_k1 + 1):n_k2][-1] - theta[(n_k1 + 1):n_k2][-length(theta[(n_k1 + 1):n_k2])]
-    penalty_rr_m <- log(stats::plogis(theta[n_k2 + 2]) * 10) - log(stats::plogis(theta[n_k2 + 1]) * 10)
+    penalty_rr_m <- log(0.05 + stats::plogis(theta[n_k2 + 2]) * (10 - 0.05)) - log(0.05 + stats::plogis(theta[n_k2 + 1]) * (10 - 0.05))
     penalty_rr_test <- theta[n_k2 + 4] - theta[n_k2 + 3]
     
     lprior <-

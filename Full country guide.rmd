@@ -1,0 +1,196 @@
+---
+title: "Full country guide"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+This document describes how to run the analysis for all 37 countries, starting from the Spectrum files and ending with the figures in the paper. It lists the scripts in `R/` in the order they should be run, the changes each one requires, and the files it saves.
+
+To run a single country, use "ReadME" (synthetic data) or "ReadME - real PJNZ" (Malawi).
+
+# Order of scripts
+
+| Step | Script | Countries | Files saved in `data/` |
+|------|--------|-----------|------------------------|
+| 1 | 0.2 | All | `pmtct_list_cnt.rds`, `hivdemo_proj_dt_cnt.rds` |
+| 2 | 0.3 | All | `make_country_presimul.rds` |
+| 3 | 2.0 | All except Chad | `make_country_simul.rds` |
+| 4 | 2.0 | Chad | `make_country_simul.rds` |
+| 5 | 2.1 | All | `counter_years.rds`, `counter_anc_years.rds` |
+| 6 | 2.2 | All except Chad | `make_country_simul_final.rds` |
+| 7 | 2.2 | Chad | `make_country_simul_final.rds` |
+| 8 | 2.3 | All except Chad | `make_country_simul_final.rds`, "tdx" and "aware" files |
+| 9 | 2.3 | Chad | `make_country_simul_final.rds`, "tdx" and "aware" files |
+| 10 | 3.0 to 4.1 | All | Figures and tables, saved mainly in `outputs/` |
+
+# Requirements
+
+## Data
+
+- PJNZ files for all countries, in `data/spectrum_files_2024`. These can be requested from aidsinfo@unaids.org. Ethiopia, Kenya and Zimbabwe have one file per region, and all regions must be placed in a folder that includes the country name.
+- `survey_hts_master.rda`, in `data/surveys`. Please contact the authors for this file.
+- `CotedIvoire_Shiny90_Enquete_2025-01-29.csv` and `BurkinaFaso_BF2021DHS_2025-01-28.csv`, in `data/surveys`.
+- The `ne_10m_admin_0_countries_vnm` shapefile, in `data/ne_10m_admin_0_countries_vnm`.
+
+## Folders
+
+The following folders must exist before the scripts are run:
+
+- `data/cnt`
+- `outputs/country_png`
+- `outputs/volume decline`
+- `outputs/awareness`
+- `outputs/TDX/time to diagnosis africa`
+- `outputs/ncomms/panels`
+- `outputs/ncomms/source_data`
+- `outputs/ncomms/figures`
+- `outputs/ncomms/supplement`
+
+## R setup
+
+The scripts run on Windows only, as the parallel computations are not supported on macOS.
+
+1. Open `HIV-testing-declines.Rproj`.
+2. Run the setup chunk in "ReadME". This must be repeated each time R is restarted.
+3. Install specio (from GitHub, mrc-ide/specio), patchwork, writexl and svglite. These are not included in the setup chunk.
+
+The scripts overwrite existing files in `data/`. To keep previous results, run the analysis in a separate copy of the repository.
+
+## Runtime
+
+The estimates below are based on the single-country times in "ReadME" and are approximate.
+
+| Script | One country | 36 countries |
+|--------|-------------|--------------|
+| 2.0 | 17 to 31 minutes | 10 to 19 hours |
+| 2.2 | 4 to 6 minutes | 2.5 to 3.5 hours |
+| 2.3 | 20 to 35 minutes | 12 to 21 hours |
+
+Script 2.3 uses three quarters of the available cores.
+
+# Settings
+
+## Selecting countries
+
+In scripts 2.0, 2.2 and 2.3, the `cntlist` line sets which countries are run. Check this line before each run.
+
+- All except Chad: `names(make_country)[-c(6)]`
+- Chad: `"Chad"`
+
+The number 6 is the position of Chad when all 37 countries are included. It will differ if fewer countries are used.
+
+## Chad settings
+
+The model for Chad converges only with a higher upper bound on the male testing rate ratio (20 instead of 10). This requires changing two lines in `R/1.0 simmod.R`:
+
+| Location | Standard | Chad |
+|----------|----------|------|
+| `create_anc_param`, line beginning `rr_m <- 0.05` | `(10 - 0.05)` | `(20 - 0.05)` |
+| `lprior`, prior for the male rate ratio | `qlogis(5 / 10)` | `qlogis(5 / 20)` |
+
+Save the file before running Chad. Once the run is finished, restore the standard values and save the file again before running any other country.
+
+# Running the model
+
+## Step 1: 0.2, all countries
+
+This script extracts the PMTCT and demographic data from the PJNZ files and combines the regional files.
+
+When run line by line, it lists the countries without a PJNZ file. Cameroon, Central African Republic, Equatorial Guinea, Namibia and STP will appear in this list because they are not part of the analysis. If any other country appears, its file is missing or incorrectly named.
+
+## Step 2: 0.3, all countries
+
+This script creates `make_country`, a list containing the survey data, program data and model inputs for each country.
+
+The list should contain 37 countries. Mauritania and Cape Verde are excluded because they have no ANC data. If the message "MASTER SURVEY FILE NOT FOUND" is printed, add the survey file and run the script again.
+
+## Step 3: 2.0, all countries except Chad
+
+This script fits the model and calculates credible intervals.
+
+If a country fails, the script prints "Caught an error" and continues to the next one. See "Rerunning a country" for how to proceed.
+
+## Step 4: 2.0, Chad
+
+1. Apply the Chad settings and set `cntlist` to Chad.
+2. Change the input file from `make_country_presimul.rds` to `make_country_simul.rds`. Otherwise, the results from step 3 will be overwritten.
+3. Run the script.
+4. Restore the standard settings and the original input file.
+
+The male rate ratios printed at the end of the fit are calculated with an upper bound of 10. For Chad, these values should be doubled.
+
+## Step 5: 2.1, all countries
+
+This script identifies the years in which testing declines began and ended in each country. It requires fitted models for all 37 countries, including Chad. No changes are needed.
+
+## Step 6: 2.2, all countries except Chad
+
+This script simulates the counterfactual scenario, in which testing did not decline.
+
+Countries without a decline have no counterfactual, and an error message is expected for them. These countries have no start year in `counter_years.rds`.
+
+## Step 7: 2.2, Chad
+
+1. Apply the Chad settings and set `cntlist` to Chad.
+2. Change the input file from `make_country_simul.rds` to `make_country_simul_final.rds`. Otherwise, the results from step 6 will be overwritten.
+3. Run the script.
+4. Restore the standard settings and the original input file.
+
+## Step 8: 2.3, all countries except Chad
+
+This script estimates time to diagnosis and status awareness in the observed and counterfactual scenarios.
+
+If an error about the number of cores occurs, reduce `num_cores` in scripts 0.5 and 0.6, leaving at least one core free.
+
+## Step 9: 2.3, Chad
+
+Apply the Chad settings, set `cntlist` to Chad and run the script. The input file does not change, and the results for other countries are kept. Restore the standard settings afterwards.
+
+## Rerunning a country
+
+To rerun one country, set `cntlist` to its name and keep the standard settings. Change the input file as described in step 4 for script 2.0, or step 7 for script 2.2.
+
+If script 2.0 is rerun after step 6 has been completed, repeat the analysis from step 5.
+
+# Step 10: Figures and tables
+
+Confirm that `1.0 simmod.R` has the standard settings, then run the scripts in the following order.
+
+| Script | Output |
+|--------|--------|
+| 3.0 | Figure 1 |
+| 3.1 | Panels for Figure 2 |
+| 3.2 | Panels for Figures 3, S3a and S3d |
+| 3.3 | Panels for Figures 4a, 4b, 5, S3b and S3c |
+| 3.3.2 | Panels for Figures 4c and 4d |
+| 3.4 | Panels for Figures S1, S2, S4 and S5 |
+| 3.5 | `Supplement3.xlsx` |
+| 3.7 | Figures 1 to 5 (PDF) |
+| 3.8 | Supplementary Figures S1 to S5 (PNG) |
+| 4.0 | Country graphs (SVG) |
+| 4.1 | Appendix 2 (Word) |
+| 3.9 | `Source Data.xlsx` |
+
+Script 3.9 is run last because it uses the national estimates saved by 4.1.
+
+## Script 3.4
+
+Set `rerun_init` to `T` after new simulations, and to `F` to reuse saved results. The rerun takes a long time.
+
+The rerun loop covers all countries, but Chad requires its own settings. Run this section manually:
+
+1. Run the loop with the standard settings.
+2. Apply the Chad settings and source `1.0 simmod.R`.
+3. Run the contents of the loop again with `l = 6`.
+4. Run the lines that save the results.
+5. Restore the standard settings and source `1.0 simmod.R` again.
+
+## Script 4.0
+
+To produce graphs for all countries, the main loop should use `sort(namelist)`. If it is set to `sort(namelist)[26]`, only one country is produced.
+
+## Script 4.1
+
+Knit this file with the `country` parameter set to "all". The national estimates required by 3.9 are saved only when all countries are included. The Word document is saved in the main project folder.

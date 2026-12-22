@@ -78,7 +78,7 @@ time_to_dx_cr <- function(fp,
     mort_rate50 <- fp$cd4_mort[, 9, ind_sex]
     
     # For probability of being Dx before certain time (expressed in dt)
-    tind6mo <- round(0.5 / dt, 0)
+    tind6mo <- floor(0.5 / dt + 0.5)
     tind1yr <- round(1 / dt, 0)
     tind2yr <- round(2 / dt, 0)
     tind5yr <- round(5 / dt, 0)
@@ -191,6 +191,9 @@ time_to_dx_cr <- function(fp,
       X <- array(data = 0, dim = c(vec_l, 7))
       X[1, ] <- N * fp$cd4_initdist[, ind_age, ind_sex]
       Xt <- X[1, ]
+      nb_dx <- array(data = 0, dim = c(vec_l, 7))
+      nb_death <- numeric(vec_l)
+      person_time <- numeric(vec_l)
       # For mean or median time between infection and diagnosis or HIV-death
       for (i in 2:vec_l) {
         #>500 cd4+
@@ -216,13 +219,13 @@ time_to_dx_cr <- function(fp,
       
       # Life expectancy at HIV infection = mean time between HIV infection and testing or HIV death
       val$time_dx_avg[val$year == year[n]] <- sum(person_time) / N
-      val$time_dx_med[val$year == year[n]] <- time_int[which.min(abs(rowSums(X) - (0.5 * N)))]
+      val$time_dx_med[val$year == year[n]] <- (which.min(abs(rowSums(X) - (0.5 * N))) - 1) * dt
       
       # Probability of being diagnosed (among those not dying)
-      val$prb6mo[val$year == year[n]] <- sum(nb_dx[1:tind6mo, ]) / N
-      val$prb1yr[val$year == year[n]] <- sum(nb_dx[1:tind1yr, ]) / N
-      val$prb2yr[val$year == year[n]] <- sum(nb_dx[1:tind2yr, ]) / N
-      val$prb5yr[val$year == year[n]] <- sum(nb_dx[1:tind5yr, ]) / N
+      val$prb6mo[val$year == year[n]] <- sum(nb_dx[2:(tind6mo + 1), ]) / N
+      val$prb1yr[val$year == year[n]] <- sum(nb_dx[2:(tind1yr + 1), ]) / N
+      val$prb2yr[val$year == year[n]] <- sum(nb_dx[2:(tind2yr + 1), ]) / N
+      val$prb5yr[val$year == year[n]] <- sum(nb_dx[2:(tind5yr + 1), ]) / N
       val$prb500cd4[val$year == year[n]] <- sum(nb_dx[, 1]) / N
       # this is wrong - using it for AHD - some later work uses indexing rather than naming
       # which may cause bugs if i add a new index: here is proper line
@@ -766,8 +769,8 @@ simul_time_dx_cr <- function(samp,
 #                           envir = environment())
 #   parallel::clusterEvalQ(cl, {
 #     library(Rcpp)
-#     source(paste0(here::here("1.0 simmod.R")))
-#     source(paste0(here::here("0.6 time dx functions.R")))
+#     source(paste0(here::here("R/1.0 simmod.R")))
+#     source(paste0(here::here("R/0.6 time dx functions.R")))
 #     source(paste0(here::here("src/time_dx_anc_cpp_cr.R")))
 #   })
 #   val_lst <- parallel::parLapply(
@@ -903,8 +906,8 @@ simul_pool_time_dx_agg_prev <- function(samp,
                              pmtct,
                              hivdemo_proj) {
       
-      source(paste0(here::here("1.0 simmod.R")))
-      source(paste0(here::here("0.6 time dx functions.R")))
+      source(here::here("R/1.0 simmod.R"))
+      source(here::here("R/0.6 time dx functions.R"))
       
       fp <- create_anc_param(samp[i, ], fp, pmtct = pmtct, hivdemo_proj = hivdemo_proj)
       mod <- simmod_anc_t(fp)
@@ -935,9 +938,9 @@ simul_pool_time_dx_agg_prev <- function(samp,
     )
     parallel::clusterEvalQ(cl, {
       library(Rcpp)
-      source(paste0(here::here("1.0 simmod.R")))
-      source(paste0(here::here("0.6 time dx functions.R")))
-      source(paste0(here::here("src/time_dx_anc_cpp_cr.R")))
+      source(here::here("R/1.0 simmod.R"))
+      source(here::here("R/0.6 time dx functions.R"))
+      source(here::here("src/time_dx_anc_cpp_cr.R"))
     })
     val_lst <- parallel::parLapply(
       cl,

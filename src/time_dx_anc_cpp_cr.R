@@ -6,10 +6,10 @@ Rcpp::cppFunction('List time_to_dx_cr_cpp(List s_fp,
                   double dt) {
                   
                   int n_year = year.size();
-                  int ind_age;
+                  int ind_age = -1;
                   int ind_sex;
-                  int ind_th;
-                  int ind_anc_th;
+                  int ind_th = -1;
+                  int ind_anc_th = -1;
                   
                   List ss = s_fp["ss"];
                   int proj_start = ss["proj_start"];
@@ -24,8 +24,10 @@ Rcpp::cppFunction('List time_to_dx_cr_cpp(List s_fp,
                   ind_age = 3;
                   } else if (age == "35-49") {
                   ind_age = 5;
-                  } else {
+                  } else if (age == "50-99") {
                   ind_age = 8;
+                  } else {
+                  Rcpp::stop("unrecognised age group");
                   }
                   // sex index
                   if (sex == "male") {
@@ -44,6 +46,8 @@ Rcpp::cppFunction('List time_to_dx_cr_cpp(List s_fp,
                   ind_th = 1;
                   ind_anc_th = 1;
                   
+                  } else {
+                  Rcpp::stop("unrecognised test_ever");
                   }
                   
                   // average number of years in a CD4 category
@@ -104,7 +108,7 @@ Rcpp::cppFunction('List time_to_dx_cr_cpp(List s_fp,
                   double cd4_init_6 = cd4_init[(7 * 9 * ind_sex) + (7 * ind_age) + 5];
                   double cd4_init_7 = cd4_init[(7 * 9 * ind_sex) + (7 * ind_age) + 6];
                   // for probability of being Dx or dead before certain time (expressed in dt)
-                  int tind6mo = nearbyint(0.5 / dt);                  
+                  int tind6mo = floor(0.5 / dt + 0.5);
                   int tind1yr = nearbyint(1 / dt);
                   int tind2yr = nearbyint(2 / dt);
                   int tind5yr = nearbyint(5 / dt);
@@ -284,7 +288,7 @@ Rcpp::cppFunction('List time_to_dx_cr_cpp(List s_fp,
                   test_rate_t[ind_j] = nmt50;
                   mort_rate_t[ind_j] = cd4_mort50;
                   }}
-                  } else {
+                  } else if (age == "50-99"){
                   for (int j = 0; j < vec_l; ++j) {
                   IntegerVector ind_j = seq(j * 7 + 0, j * 7 + 6);
                   test_rate_t[ind_j] = nmt50;
@@ -347,21 +351,26 @@ Rcpp::cppFunction('List time_to_dx_cr_cpp(List s_fp,
                   NumericVector med_abs = abs(tot_pop - 0.5);
                   NumericVector::iterator which_min_id = std::min_element(med_abs.begin(), med_abs.end());
                   int median_id = which_min_id - med_abs.begin();
-                  time_dx_med[n] = time_int[median_id];
-                  NumericVector prb6mo_n = nb_dx_tot[seq(0, tind6mo - 1)];
-                  NumericVector prb1yr_n = nb_dx_tot[seq(0, tind1yr - 1)];
-                  NumericVector prb2yr_n = nb_dx_tot[seq(0, tind2yr - 1)];
-                  NumericVector prb5yr_n = nb_dx_tot[seq(0, tind5yr - 1)];
+                  time_dx_med[n] = median_id * dt;
+                  NumericVector prb6mo_n = nb_dx_tot[seq(1, tind6mo)];
+                  NumericVector prb1yr_n = nb_dx_tot[seq(1, tind1yr)];
+                  NumericVector prb2yr_n = nb_dx_tot[seq(1, tind2yr)];
+                  NumericVector prb5yr_n = nb_dx_tot[seq(1, tind5yr)];
                   prb6mo[n] = sum(prb6mo_n);
                   prb1yr[n] = sum(prb1yr_n);
                   prb2yr[n] = sum(prb2yr_n);
                   prb5yr[n] = sum(prb5yr_n);
                   IntegerVector ind_cd4_500 = seq(0, vec_l - 1) * 7;
                   IntegerVector ind_cd4_350 = ind_cd4_500 + 1;
+                  IntegerVector ind_cd4_250 = ind_cd4_500 + 2;
+                  IntegerVector ind_cd4_200 = ind_cd4_500 + 3;
                   NumericVector nb_dx_500 = nb_dx[ind_cd4_500];
                   NumericVector nb_dx_350 = nb_dx[ind_cd4_350];
+                  NumericVector nb_dx_250 = nb_dx[ind_cd4_250];
+                  NumericVector nb_dx_200 = nb_dx[ind_cd4_200];
+                  
                   prb500cd4[n] = sum(nb_dx_500);
-                  prb350cd4[n] = sum(nb_dx_350) + sum(nb_dx_500);
+                  prb350cd4[n] = sum(nb_dx_200) + sum(nb_dx_250) + sum(nb_dx_350) + sum(nb_dx_500);
                   propdx[n] = sum(nb_dx);
                   }
                   
@@ -381,4 +390,3 @@ Rcpp::cppFunction('List time_to_dx_cr_cpp(List s_fp,
                   
                   return(val);
                   }')
-

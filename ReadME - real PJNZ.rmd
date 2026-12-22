@@ -1,26 +1,38 @@
 ----
-ReadMe for the publication: The Impact of Declining HIV Testing in Africa on Time to HIV Diagnosis and Awareness of HIV Status: A Modeling Study of Population-Based Surveys and HIV Testing Program Data (2015-2023) "
+README for the publication: Impact of declining HIV testing in Africa on time to HIV diagnosis and status awareness
 
-The goal of shiny90 is to provide annual estimates of the proportion of PLHIV that are aware of their status, by combining estimates of PLHIV from EPP/Spectrum, annual programmatic data on the number of HIV tests performed (and yield), and nationally-representative survey of HIV testing behaviors. 
+The goal of Shiny90 is to provide annual estimates of the proportion of people living with HIV (PLHIV) who are aware of their status by combining estimates of PLHIV from EPP/Spectrum, annual programmatic data on the number of HIV tests performed (and test yield), and nationally representative surveys of HIV testing behaviors.
 
-This is an update to Shiny90 to include ANC estimates for the publication and the counterfactual to estimate the impacts of reductions in testing
+This is an update to Shiny90 that includes ANC estimates for the publication, as well as a counterfactual analysis to estimate the impact of reductions in testing.
 ----
-this script was tested and is only intended to work on windows, the package used to parallel computations is not functional on mac.
+This script was tested and is intended to work only on Windows. The package used to perform parallel computations is not functional on macOS.
+----
+This script was tested on two computers:
 
-This script was tested on:
-computer 1:
+specs PC1:
 OS: Windows 11
 CPU: i9-13900H, 2600 Mhz, 14 Core(s), 20 Logical Processor(s)
 Ram: 16 GB 4800 mhz
 Drive: 1tb SSD
 Graphics: Intel Iris(R) Xe Graphic 8 GB
 
+spec PC2:
+OS: Windows 10
+CPU: i7-8700, 3200 Mhz, 6 Core(s), 12 Logical Processor(s)
+Ram: 16 GB 2666 mhz
+Drive: 1tb SSD
+Graphics: NVIDIA GeForce GTX 1050 12GB
+
 Both were tested on:
 R version 4.5.2
 RStudio-2026.01.1-403
 rtools 4.5
 
-
+----
+Each step below runs the code of one script in R/ (named in the step) for a single country and writes the same files in data/ as that script.
+Run this README in its own copy of the repository: in a folder that already holds the full analysis it overwrites data/pmtct_list_cnt.rds, data/hivdemo_proj_dt_cnt.rds, data/make_country_presimul.rds, data/make_country_simul.rds, data/make_country_simul_final.rds, data/counter_years.rds, data/counter_anc_years.rds and the "tdx" and "aware" files in data/.
+Runtimes below were timed with earlier settings (optim maxit 1000 and 550; separate male and female time to diagnosis runs); the current settings change them.
+----
 
 ----
 goal: download and install required packages, load source files
@@ -29,7 +41,7 @@ runtime: ~187 seconds (with no packages installed)
 ```{r setup, include = FALSE}
 
 packages <- c(
-  "scales", "tidyverse", "rnaturalearth", "rnaturalearthdata",
+  "here", "scales", "tidyverse", "rnaturalearth", "rnaturalearthdata",
   "sf", "ggnewscale", "devtools", "data.table", "Matrix", "Rcpp",
   "stringi", "ggh4x", "forcats", "ggtext", "terra", "gridExtra"
 )
@@ -49,110 +61,96 @@ if(!"first90" %in% installed.packages()[, "Package"]){
 library(first90)
 
 # source functions
-source(here::here("0.1 extracting pjnz functions.R"))
-source(here::here("0.4 functions.R"))
-source(here::here("0.5 simul-aware-functions.R"))
-source(here::here("0.6 time dx functions.R"))
+source(here::here("R/0.1 extracting pjnz functions.R"))
+source(here::here("R/0.4 functions.R"))
+source(here::here("R/0.5 simul-aware-functions.R"))
+source(here::here("R/0.6 time dx functions.R"))
+source(here::here("R/0.7 graphing functions.R"))
 
-source(here::here("1.0 simmod.R"))
-source(here::here("1.1 tot test out.R"))
+source(here::here("R/1.0 simmod.R"))
+source(here::here("R/1.1 tot test out.R"))
 
-# create data directory:
-if (!dir.exists("data")) {
-  dir.create("data", recursive = TRUE)
+# create data directories (2.2 saves each country's counterfactual in data/cnt)
+if (!dir.exists(here::here("data/cnt"))) {
+  dir.create(here::here("data/cnt"), recursive = TRUE)
 }
 
 ```
 
+----
+goal: load PJNZ files (this example uses Malawi)
+comment: for the example synthetic file use "ReadME"
+comment2: all PJNZ files are available publicly but must be obtained from aidsinfo@unaids.org
+required files:
+PJNZ files in data/spectrum_files_2024, all countries or a subset (example: "Malawi_2024_v11_ART_Num.pjnz")
+master survey file in data/surveys (survey_hts_master.rda, please contact for this file); without it survey corrections are skipped
+----
+```{r inital loading, fig.height = 8, fig.width = 8, warning = FALSE}
 
-## Installation
+# creates and stores PMTCT and HIV demoproj files in data/
+source(here::here("R/0.2 create PMTCT and HIVdemoproj.R"))
+# creates and stores the make country presimul file in data/
+source(here::here("R/0.3 creating make country.R"))
 
-## Example: Malawi
-
-This example demonstrates basic model steps.
-
-```{r example, fig.height = 8, fig.width = 8, warning = FALSE}
-# we initally perform descriptive plotting with the first 90 package
-
-# All PJNZ files are avilible publically but must be obtained from aidsinfo@unaids.org
-# example : "Malawi_2024_v11_ART_Num.pjnz"
-
-
-# requird befroe running: 
-# master survey file
-# survey_hts_master.rda
-# list of PJNZ files (updated for 2024 files)
-
-# creates and stores PMTCT and HIV demoproj files in here::here(data)
-source("anc testing/0.2 create PMTCT and HIVdemoproj.R")
-# creates and stores make country presimul files in here::here(data)
-source("anc testing/0.3 creating make country.R")
-
-# this finds all pjnz files(careful it will locate them in all dictionaries)
-# and provide a full link as needed
-pjnz_list = list.files(pattern = "\\.pjnz$", full.names = TRUE,recursive = T,ignore.case = T)
-
-# we are using the 30th file as it is Malawi in my case, adjust as needed
-pjnz <- pjnz_list[30]
-
-cnt <- first90::read_country(pjnz)
-
-fp <- first90::prepare_inputs(pjnz)
-
+# extract fp
+fp <- make_country$Malawi$fp
 fp$popadjust <- FALSE
 
 # We visualize the PJNZ data
 first90::plot_pjnz(fp)
-```
 
-The following functions enable users to produce invidual plots.
-```{r sperate graphs}
-pjnz_summary <- first90::get_pjnz_summary_data(fp)
-first90::plot_pjnz_pop(pjnz_summary)
-first90::plot_pjnz_plhiv(pjnz_summary)
-first90::plot_pjnz_prv(pjnz_summary)
-first90::plot_pjnz_inc(pjnz_summary)
-```
-
-```{r, fig.height = 8, fig.width = 8, warning = FALSE}
-
-# to appropriatly model a country both survey and program data are required
-
-
-# if you have a set of PJNZ files, "0.3 creating make country" will automaticall extract these
-# this section will prepare files for running
+#define input data
 age_group <- c('15-24','25-34','35-49')
+cnt = make_country$Malawi$cnt
 
+# define clean survey and program data
 dat <- first90::select_hts(make_country$Malawi$survey_hts, cnt, age_group)
 
 prg_dat <- first90::select_prgmdata(make_country$Malawi$prgm_dat, cnt, age_group)
 
 # We visualize the program data
 first90::plot_inputdata(prg_dat, fp)
+
 ```
 
-The following functions enable users to produce individual plots.
-```{r seperate program}
-first90::plot_input_tot(prgm_dat, fp)
-first90::plot_input_totpos(prgm_dat, fp)
-first90::plot_input_anctot(prgm_dat, fp)
-first90::plot_input_ancpos(prgm_dat, fp)
+----
+goal: optional, produce the plots above individually
+----
+```{r separate graphs}
+
+# PJNZ data
+pjnz_summary <- first90::get_pjnz_summary_data(fp)
+first90::plot_pjnz_pop(pjnz_summary)
+first90::plot_pjnz_plhiv(pjnz_summary)
+first90::plot_pjnz_prv(pjnz_summary)
+first90::plot_pjnz_inc(pjnz_summary)
+
+# program data
+first90::plot_input_tot(prg_dat, fp)
+first90::plot_input_totpos(prg_dat, fp)
+first90::plot_input_anctot(prg_dat, fp)
+first90::plot_input_ancpos(prg_dat, fp)
+
 ```
 
-```{r, fig.height = 10, fig.width = 8.5, warning = FALSE}
+----
+goal: Perform optimization of Malawi (R/2.0 Simulating Shiny90.R)
+estimate: 797-1498 seconds
+comments: Nedler-Mead is used as a stochastic starting position searching tool, some estimates may vary
+outputs: optimized "make_country" file with a hessian
+----
+```{r simulation}
 
-# here the running of the simulation commences (examine 2.0 simulating Shiny90.R for more info)
+# fit the model to the data (as in R/2.0 Simulating Shiny90.R)
 
-# you can now load the presimul file from 0.3 
-path_name = "data/make_country_presimul.rds"
-make_country = readRDS(paste0(path_name))
+# load the presimul file from 0.3 (as 2.0)
+make_country = readRDS(here::here("data/make_country_presimul.rds"))
 
-# load the files created in 0.2
 # extract the PMTCT information from the Spectrum files
-pmtct_list <- readRDS(paste0("data/pmtct_list_cnt.rds"))
+pmtct_list <- readRDS(here::here("data/pmtct_list_cnt.rds"))
 
 # extract the HIV/demographic projections
-hivdemo_proj_list <- readRDS(paste0("data/hivdemo_proj_dt_cnt.rds"))
+hivdemo_proj_list <- readRDS(here::here("data/hivdemo_proj_dt_cnt.rds"))
 
 # select which country you want to run - in this case Malawi
 country = make_country$Malawi
@@ -160,17 +158,18 @@ country = make_country$Malawi
 # confirm
 cnt = country$cnt
 print(cnt)
-  
+
 # extract fp and data
 fp <- make_country[[cnt]]$fp
 pgrm_dat <- first90::select_prgmdata(make_country[[cnt]]$prgm_dat, cnt = cnt)
 survey_hts <- first90::select_hts(make_country[[cnt]]$survey_hts,
                                   cnt = cnt,
-                                  age_group <- c('15-24', '25-34', '35-49'))
+                                  age_group = c('15-24', '25-34', '35-49'))
 
-# from 0.2 create PMTCT and HIV demoproj, Preventing monther to child and demographic projection information
+
 # select country specific pmtct
 pmtct <- pmtct_list[[cnt]]
+
 
 # select country specific demo proj
 hivdemo_proj <- hivdemo_proj_list[[cnt]]
@@ -179,8 +178,7 @@ hivdemo_proj <- hivdemo_proj_list[[cnt]]
 # Extract theta0 from first90 but add 2 more parameters
 data("theta0", package = "first90")
 theta1 = theta0
-# the shiny90-ANC used 3 more parameters than Shiny90 add them manually( for now)
-theta1[1:52] = c(theta0, theta0[1:3])
+theta1[1:52] = c(theta0, theta0[1])
 
 # create an initial projection
 fp <- create_anc_param(
@@ -196,7 +194,7 @@ likdat <- prepare_anc_likdat(dat_evertest = survey_hts,
                              dat_prg = pgrm_dat,
                              fp = fp)
 
-# estimate initial liklihood 
+# estimate initial liklihood
 ll_hts_anc(
   theta = theta1,
   fp = fp,
@@ -220,14 +218,14 @@ opt <- optim(
     fnscale = -1,
     trace = 4,
     REPORT = 1,
-    maxit = 1000
+    maxit = 10000
   )
 )
 
 # isolate optmized parameters
 theta1 = opt$par
 
-# recreate inital param from post nelder-mead
+# recreate inital param from nelder-mead optimized parameters
 fp <- create_anc_param(
   theta = theta1,
   fp = fp,
@@ -235,13 +233,14 @@ fp <- create_anc_param(
   hivdemo_proj = hivdemo_proj,
   verbose = T
 )
+
 # recreate likdat
 likdat <- prepare_anc_likdat(dat_evertest = survey_hts,
                              dat_prg = pgrm_dat,
                              fp = fp)
 
-#use independent opt1 vs opt again here to prevent some bugs
-# BFGS much better at finalizing the optimization
+# use independent opt1 vs opt again here to prevent some bugs
+# BFGS much better at finalizing the optimization, it is also able to calculate the hessian( required for CrI's)
 opt1 <- optim(
   theta1,
   ll_hts_anc,
@@ -254,7 +253,7 @@ opt1 <- optim(
     fnscale = -1,
     trace = 4,
     REPORT = 1,
-    maxit = 550
+    maxit = 5500
   ),
   hessian = T
 )
@@ -284,6 +283,16 @@ fp <- create_anc_param(
 )
 mod <- simmod_anc_t(fp)
 
+```
+
+----
+goal: calculate credible intervals from hessian (R/2.0 Simulating Shiny90.R)
+estimate: 224-360 seconds
+comments: saves random sample (samp) to allow for comparison against counter factual
+outputs: credible intervals for optimized model, saved in data/make_country_simul.rds
+----
+```{r credible intervals}
+
 # identify credible intervals
 simul <- simul.test.anc(
   opt = opt,
@@ -299,23 +308,24 @@ samp = simul$samp
 simul = simul$simul
 
 # obtaining outputs and plotting them
+out_evertest <- get_out_evertest(mod, fp)
 make_country[[cnt]]$mod <- mod
 make_country[[cnt]]$fp <- fp
 make_country[[cnt]]$simul <- simul
-make_country[[cnt]]$out_evertest <- get_out_evertest(mod, fp)
+make_country[[cnt]]$out_evertest <- out_evertest
 make_country[[cnt]]$opt <- opt
 make_country[[cnt]]$samp <- samp
 
-# save the file
-# saveRDS(object = make_country, file = here::here('anctesting/data/make_country_simul.rds'))
+# save the file (as 2.0)
+saveRDS(object = make_country, file = here::here("data/make_country_simul.rds"))
 
 ```
 
 ----
-goal: visualize model fits to survey data by age and sex and to program data by anc and non-anc
+goal: visualize model fits. Survey data ("have you ever been tested for HIV") by age and sex. Program data by anc and non-anc
 estimate: ~ 10 seconds 
-comments: some error may be present due to stochastic runs of nelder-mead, if too different rerun prior 2 steps
-outputs: graphs of model fit, should match graphs in data_visualizations folder
+comments: some error may be present due to stochastic runs of nelder-mead, if too different from provided sample rerun prior 2 steps
+outputs: graphs of model fit
 ----
 ```{r visualization 1, fig.height = 10, fig.width = 8.5, warning = FALSE}
 
@@ -364,32 +374,259 @@ graph_tot_tests(
 )
 
 # create a survey plot of all 6 age and sex groups
-# this should have the full malawi simulation file from the prior steps
+# this should have the full Malawi simulation file from the prior steps
 survey_fit_all(make_country, cnt = "Malawi")
 
 survey_fit_postive(make_country, cnt = "Malawi")
 
 ```
 
-# create counterfactual
-```{r, fig.height = 5, fig.width = 5, warning = FALSE}
+----
+goal: identify the years when testing declines start and end (R/2.1 counterfactual creation.R)
+estimate: ~ 5 seconds
+comments: runs the code of 2.1 on this country only
+outputs: data/counter_years.rds and data/counter_anc_years.rds
+----
+```{r counterfactual years}
 
-# create a counterfactual
-source("anc testing/2.1 counterfactual creation.R")
-# this fucntion resets cnt need to readd malawi
+# same code as R/2.1 counterfactual creation.R, run on this country only
+library(dplyr)
+make_country = readRDS(here::here("data/make_country_simul.rds"))
 cnt = "Malawi"
 
-#load the files
-counter_years <- readRDS("anc testing/data/counter_years.rds")
-counter_anc_years <- readRDS("anc testing/data/counter_years.rds")
+Counter_years_fun <- function(make_country){
+  # for usage of fp based parameters ie h.ag.span(identical across countries)
+  fp = make_country[[1]]$fp
 
+  counter_years = data.frame(
+    country = rep(NA,37),
+    start = rep(NA,37),
+    end = rep(NA,37),
+    value_max = rep(NA,37),
+    value_min = rep(NA,37)
+
+
+  )
+
+  # find group indices( convert mod total pop age spans *66* to HTS rate age spans *9*)
+  group_indices <- rep(seq_along(fp$ss$h.ag.span[1:9]), fp$ss$h.ag.span[1:9])  # Expands to match asfr rows
+  for(i in 1:length(make_country)){
+    cnt = names(make_country)[i]
+    print(cnt)
+    out_test <- expand.grid(year = 2016:2023, outcome = "numbertests",
+                            agegrp = "15+", sex = "both", hivstatus = "all",modality = "vct")
+    for (j in 47:54) {
+
+      #find negative weighted testing
+
+      pop <- rowsum(make_country[[cnt]]$mod[,1:2,1,j], group_indices)
+      naive <- (pop - apply(attr(make_country[[cnt]]$mod,"testnegpop")[,,1,,j],1:2,sum))/pop*make_country[[cnt]]$fp$hts_rate[,,1,j]
+      testnegpop <- (apply(attr(make_country[[cnt]]$mod,"testnegpop")[,,1,,j],1:2,sum))/pop*make_country[[cnt]]$fp$hts_rate[,,2,j]
+
+      out_test$value[j-46] = sum(naive + testnegpop)
+
+      }
+
+    out_test = out_test %>%
+      arrange(value) %>%
+      mutate(value_order = 1:dim(out_test)[1]) %>%
+      arrange(year)
+
+    res_first_x <- out_test %>%
+      left_join(
+        out_test %>% transmute(year = year - 1, vo_x1 = value_order),
+        by = "year"
+      ) %>%
+      left_join(
+        out_test %>% transmute(year = year - 2, vo_x2 = value_order),
+        by = "year"
+      ) %>%
+      mutate(hit = !is.na(vo_x1) & !is.na(vo_x2) &
+               vo_x1 < value_order & vo_x2 < value_order) %>%
+      filter(hit) %>%
+      slice_min(year, with_ties = FALSE) %>%
+      select(year) %>%
+      as.numeric()
+
+
+    maxvalue = (pmax(out_test[out_test$year > res_first_x,]$value_order,out_test[out_test$year == res_first_x,]$value_order))
+    res_year = NA
+    if(length(maxvalue)>=1 && !is.na(all(maxvalue))){
+
+      min_year = res_first_x - 1970+1
+
+      idx_max <- switch(as.character(length(unique(maxvalue))),
+                  "1" = 1,
+                  "2" = 2,
+                  2)   # default for >2 (and also 0)
+      res_year = out_test[out_test$value_order == (unique(maxvalue))[idx_max],]$year
+      max_year = res_year - 1970+1
+      if(max_year <= min_year){
+        max_year = NA
+        res_year = 2023+1
+      }
+
+
+    }else{
+      min_year = NA
+      max_year = NA
+    }
+
+    counter_years[i,1] = make_country[[cnt]]$cnt
+    counter_years[i,2] = min_year
+    counter_years[i,3] = max_year
+    counter_years[i,4] = out_test$value[out_test$year == res_first_x][1]
+    counter_years[i,5] = out_test$value[out_test$year == res_year-1][1]
+
+
+  }
+  return(counter_years)
+}
+
+# 2.1 runs every country in make_country; here only the fitted one
+counter_years = Counter_years_fun(make_country[cnt])
+# keep this country's row (2.1 keeps one row per country)
+counter_years = counter_years[!is.na(counter_years$country), ]
+
+# convert from indexes to years for easier confirmation/analysis
+human_counter_years = counter_years %>%
+  mutate(
+    end = end + 1970 - 1,
+    start = start + 1970 - 1
+  ) %>%
+  arrange(start)
+
+# identify size of decline
+human_counter_years$effect = human_counter_years$value_min/human_counter_years$value_max
+human_counter_years[,c(1:3,6)]
+
+# save counter factual
+saveRDS(
+  object = counter_years,
+  file = here::here('data/counter_years.rds')
+)
+
+# anc counterfactual
+counter_years_anc = data.frame(
+  country = rep(NA,37),
+  start = rep(NA,37),
+  end = rep(NA,37),
+  value_max = rep(NA,37),
+  value_min = rep(NA,37)
+
+)
+
+# 2.1 loops over every country (except Chad); here only the fitted one
+make_country_cnt = make_country[cnt]
+for(i in seq_along(make_country_cnt)){
+  cnt = names(make_country_cnt)[i]
+  print(cnt)
+  out_test <- expand.grid(year = 2016:2023, outcome = "numbertests",
+                          agegrp = "15+", sex = "both", hivstatus = "all",modality = "anc")
+
+  out_test$value = make_country[[cnt]]$fp$subvar$anc_tests_prob[as.character(2016:2023)]
+
+  out_test = out_test %>%
+    arrange(value) %>%
+    mutate(value_order = 1:dim(out_test)[1]) %>%
+    arrange(year)
+
+  res_first_x <- out_test %>%
+    left_join(
+      out_test %>% transmute(year = year - 1, vo_x1 = value_order),
+      by = "year"
+    ) %>%
+    left_join(
+      out_test %>% transmute(year = year - 2, vo_x2 = value_order),
+      by = "year"
+    ) %>%
+    mutate(hit = !is.na(vo_x1) & !is.na(vo_x2) &
+             vo_x1 < value_order & vo_x2 < value_order) %>%
+    filter(hit) %>%
+    slice_min(year, with_ties = FALSE) %>%
+    select(year) %>%
+    as.numeric()
+
+
+  maxvalue = (pmax(out_test[out_test$year > res_first_x,]$value_order,out_test[out_test$year == res_first_x,]$value_order))
+  res_year  = NA
+  if(length(maxvalue)>=1 && !is.na(all(maxvalue))){
+
+    min_year = res_first_x - 1970+1
+
+    idx_max <- switch(as.character(length(unique(maxvalue))),
+                      "1" = 1,
+                      "2" = 2,
+                      2)   # default for >2 (and also 0)
+    res_year = out_test[out_test$value_order == (unique(maxvalue))[idx_max],]$year
+    max_year = res_year - 1970+1
+    if(max_year <= min_year){
+      max_year = NA
+      res_year = 2023+1
+    }
+
+
+  }else{
+    min_year = NA
+    max_year = NA
+  }
+
+  counter_years_anc[i,1] = make_country[[cnt]]$cnt
+  counter_years_anc[i,2] = min_year
+  counter_years_anc[i,3] = max_year
+  counter_years_anc[i,4] = out_test$value[out_test$year == res_first_x][1]
+  counter_years_anc[i,5] = out_test$value[out_test$year == res_year-1][1]
+
+}
+counter_years_anc = counter_years_anc[!is.na(counter_years_anc$country), ]
+
+# convert from indexes to years for easier confirmation/analysis
+human_counter_years_ANC = counter_years_anc %>%
+  mutate(
+    end = end + 1970 - 1,
+    start = start + 1970 - 1
+  ) %>%
+  arrange(start)
+
+human_counter_years_ANC$effect = human_counter_years_ANC$value_min/human_counter_years_ANC$value_max
+
+human_counter_years_ANC[,c(1,2,3)]
+
+saveRDS(
+  object = counter_years_anc,
+  file = here::here("data/counter_anc_years.rds")
+)
+
+```
+
+----
+goal: create the counterfactual with credible intervals (R/2.2 counterfactual simulation.R)
+estimate: ~ 236-337 seconds seconds
+comments: runs the code of 2.2 on this country only
+outputs: counterfactual simulation, saved in data/make_country_simul_final.rds and data/cnt/
+----
+```{r counterfactual simulation, fig.height = 5, fig.width = 5, warning = FALSE}
+
+# same code as R/2.2 counterfactual simulation.R, run on this country only
+make_country = readRDS(here::here("data/make_country_simul.rds"))
+
+counter_years <- readRDS(here::here("data/counter_years.rds"))
+counter_anc_years <- readRDS(here::here("data/counter_anc_years.rds"))
+
+# extract the PMTCT information from the Spectrum files
+pmtct_list <- readRDS(here::here("data/pmtct_list_cnt.rds"))
+
+# extract the HIV/demographic projections
+hivdemo_proj_list <- readRDS(here::here("data/hivdemo_proj_dt_cnt.rds"))
+
+cnt = "Malawi"
 
 # repeat many of the inital steps, which are now saved in make country
 fp <- make_country[[cnt]]$fp
 pgrm_dat <- first90::select_prgmdata(make_country[[cnt]]$prgm_dat, cnt = cnt)
 survey_hts <- first90::select_hts(make_country[[cnt]]$survey_hts,
                                   cnt = cnt,
-                                  age_group <- c('15-24', '25-34', '35-49'))
+                                  age_group = c('15-24', '25-34', '35-49'))
 mod = make_country[[cnt]]$mod
 opt = make_country[[cnt]]$opt
 
@@ -403,7 +640,6 @@ hivdemo_proj <- hivdemo_proj_list[[cnt]]
 # we saved the sample in the full run now we use it again( for creation of a counterfactual simulation)
 samp = make_country[[cnt]]$samp
 
-# specifies that we only care about Malawi
 counter_years_loop = counter_years[counter_years$country == cnt, ]
 
 #clear all counter factual sample and pmtct
@@ -413,42 +649,40 @@ pmtct_1 = NULL
 if (!is.na(counter_years[counter_years$country == cnt, ]$start)) {
   # define counterfactuals
   counter_years_loop = counter_years[counter_years$country == cnt, ]
-  
+
   # Apply counterfactual opperation to every row of samp
   samp_new <- function(samp, counter_years_loop) {
     stopifnot(is.matrix(samp) || is.data.frame(samp))
-    
+
     samp <- as.matrix(samp)
-    
+
     convert <- (ncol(samp) - 4) / 2
-    
+
     start <- as.numeric(counter_years_loop[2])
-    
+
     # if NA, end becomes 30(ie no recovery)
-    end <- as.numeric(ifelse(!is.na(counter_years_loop[3]), (
-      as.numeric(counter_years_loop[3]) - 30 - 1
-    ), 30))
-    
+    end <- as.numeric(ifelse(
+      !is.na(counter_years_loop[3]),
+      (as.numeric(counter_years_loop[3]) - 30 - 1),
+      30
+    ))
+
     start_female <- start - 30
     start_dx     <- convert + (start - 40)
     end_dx       <- start_dx + (end - start_female)
-    
-    clamp <-
-      function(i)
-        max(1, min(ncol(samp), as.integer(i)))
-    
+
+    clamp <- function(i) max(1, min(ncol(samp), as.integer(i)))
+
     sf <- clamp(start_female)
     e1 <- clamp(min(end, convert))
-    
+
     sd <- clamp(start_dx)
     e2 <- clamp(min(end_dx, convert + convert - 10))
-    
+
     # apply to all rows
-    if (sf <= e1)
-      samp[, sf:e1] <- samp[, sf]
-    if (sd <= e2)
-      samp[, sd:e2] <- samp[, sd]
-    
+    if (sf <= e1) samp[, sf:e1] <- samp[, sf]
+    if (sd <= e2) samp[, sd:e2] <- samp[, sd]
+
     samp
   }
   if (!is.na(counter_years_loop$start)) {
@@ -457,22 +691,17 @@ if (!is.na(counter_years[counter_years$country == cnt, ]$start)) {
     print("non-counter samp")
     samp_1 = samp
   }
-  if (is.na(counter_years_loop$start) &
-      is.na(counter_years[counter_years$country == cnt, 1:3]$start)) {
-    print("skipping")
-    next
-  }
-  
+
   #counterfactual ANC
-  
+
   start_anc = counter_years_loop$start
-  
+
   names(pmtct$anc_test) = as.character(2000:2030)
   names(pmtct$needpmtct) = as.character(1970:2030)
   names(pmtct$receivepmtct) = as.character(1970:2030)
-  
+
   pmtct_1 = pmtct
-  
+
   # find the number of years which have data, using testing data
   anc_indx_years <-
     pmtct$anc_test[!is.na(pmtct$anc_test[2, ])]
@@ -481,58 +710,58 @@ if (!is.na(counter_years[counter_years$country == cnt, ]$start)) {
                                          pmtct$anc_test[2, ] == 0)])
   anc_data_idx <-
     fp$ss$PROJ_YEARS - ((fp$ss$PROJ_YEARS + 1970 - 1) - anc_data_years)
-  
+
   # Find valid columns where row 2 is not NA
   valid_cols <-
     which(!(is.na(pmtct$anc_test[2, ]) |
               pmtct$anc_test[2, ] == 0))  # Faster than repeated indexing
-  
+
   # anc tested and tested anc pos
   anc_tested <-
-    as.integer(colSums(pmtct$anc_test[c(2, 5), valid_cols], na.rm = T))
+    as.integer(colSums(pmtct$anc_test[c(2, 5), valid_cols, drop = FALSE], na.rm = T))
   anc_pos <- as.integer(pmtct$anc_test[3, valid_cols])
-  
+
   # Extract birth indices
   births_idx <- colnames(pmtct$anc_test)[valid_cols]
-  
+
   # Compute ANC coverage,  nb women tested at anc1 / births
   anc_cov <- anc_tested / pmtct$births[births_idx]
-  
+
   # Compute ANC positive proportion
   anc_pos_prop <- anc_pos / anc_tested
-  
+
   anc_tests_prob = as.numeric(pmtct$receivepmtct) / as.numeric(pmtct$needpmtct)
   anc_tests_prob[is.na(anc_tests_prob)] <- 0
   names(anc_tests_prob) <-
     fp$ss$proj_start:(fp$ss$proj_start + fp$ss$PROJ_YEARS - 1)
-  
+
   #if (any(anc_tests_prob > 1)) { print("check spectrum's pmtct inputs, prob of being tested at anc >100%") }
   anc_tests_prob[anc_tests_prob > 1] <-
     0.999 # or we could put a default of 95% (to discuss)
-  
+
   # linear interpolation to remove any missing data
   if (length(anc_cov) != 0) {
     # apply known data
     anc_tests_prob[anc_data_idx] <- anc_cov
-    
+
     # predict using artcov method past the date (for projection)
     anc_tests_prob[max(anc_data_idx):fp$ss$PROJ_YEARS] <-
       anc_tests_prob[max(anc_data_idx):fp$ss$PROJ_YEARS]
-    
-    
+
+
   }
   # identify years when ANC should be applied
   Years_anc = names(which(anc_tests_prob[start_anc] > anc_tests_prob[start_anc:61]))
   year_start = names(anc_tests_prob[start_anc])
   #fixes some issues with country files
-  
-  
+
+
   if (length(Years_anc) > 0) {
     # adjust anctest
-    pmtct_1$anc_test[, Years_anc] = pmtct$anc_test[, year_start]
+    pmtct_1$anc_test[, Years_anc] = pmtct$anc_test[, which(names(pmtct$anc_test) == year_start)]
     # if needed adjust recive/need pmtct, all countries should have anctest but just incase one year is missing.
-    pmtct_1$receivepmtct[Years_anc] = pmtct$receivepmtct[year_start]
-    pmtct_1$needpmtct[Years_anc] = pmtct$needpmtct[year_start]
+    pmtct_1$receivepmtct[names(pmtct_1$receivepmtct) %in% Years_anc] = pmtct$receivepmtct[[year_start]]
+    pmtct_1$needpmtct[names(pmtct_1$needpmtct) %in% Years_anc] = pmtct$needpmtct[[year_start]]
   }
 }
 
@@ -541,24 +770,51 @@ fp = create_anc_param(opt$par, fp, pmtct, hivdemo_proj)
 
 
 # identify credible intervals of counterfactual (need fp)
-counter_simul <- simul.run.anc(samp_1, fp, pmtct = pmtct_1, hivdemo_proj = hivdemo_proj)
+counter_simul <- simul.run.anc(samp_1,
+                               fp,
+                               pmtct = pmtct_1,
+                               hivdemo_proj = hivdemo_proj)
 
 #save counterfactual
 make_country[[cnt]]$counter_simul = counter_simul
-make_country[[cnt]]$counter_samp = samp_1
 
-# save again 
-saveRDS(
-  object = make_country,
-  file = here::here('anc testing/data/make_country_simul_final.rds')
-)
+#save each version in case of crash (as 2.2)
+saveRDS(object = counter_simul,
+        file = here::here("data/cnt",
+                          paste0("make_country_simul_final_counter ", cnt, ".rds")))
+
+# save again
+saveRDS(object = make_country, file = here::here("data/make_country_simul_final.rds"))
 
 ```
 
+----
+goal: simulates life tables for time to diagnoses and status awareness (R/2.3 runnning time to diagnoses and awareness.R)
+estimate: 1191 (~20 minutes) - 2077 (~40 minutes) seconds 
+comments: This is a long chunk of code exceeding 20 minutes of computing time on a high end laptop, may take significantly longer the fewer cores are available, your computer will not be usable during this step
+######
+comments2: if you have an error message about core usage, manually adjust the parallel::detectCores() line in the "0.5 simul-aware-functions.R" and "0.6 time dx functions.R"  files, leave at least 1 core free, at the moment it uses 3/4 of cores on the system
+######
+outputs: time to diagnoses (both sexes) and status awareness files in data/, and data/make_country_simul_final.rds
+----
 ```{r time to diagnoses}
-cnt = "Malawi"
+# same code as R/2.3 runnning time to diagnoses and awareness.R, run on this country only
+# reloads here incase a core count adjustment was required
+source(here::here("R/0.6 time dx functions.R"))
+source(here::here("R/0.5 simul-aware-functions.R"))
 
-# this functions by creating a counterfactual sample then runnign all time to diangoses on that sample and 
+counter_years <- readRDS(here::here("data/counter_years.rds"))
+counter_anc_years <- readRDS(here::here("data/counter_anc_years.rds"))
+
+make_country = readRDS(here::here("data/make_country_simul_final.rds"))
+
+# extract the PMTCT information from the Spectrum files
+pmtct_list <- readRDS(here::here("data/pmtct_list_cnt.rds"))
+
+# extract the HIV/demographic projections
+hivdemo_proj_list <- readRDS(here::here("data/hivdemo_proj_dt_cnt.rds"))
+
+cnt = "Malawi"
 
 #define time to diagnoses lists
 tdx_agg_simul_male = list()
@@ -577,13 +833,12 @@ aware_agg_simul_male_counter = list()
 aware_agg_simul_female_counter = list()
 aware_agg_simul_both_counter = list()
 
-# cannot run chad without changing see 2.3 time to diangoses
-# ensure it is still malawi
+# ensure it is still Malawi
 print(cnt)
 
 #ensure all data frames are clean
-simul_b_counter = NULL
-simul_b_counter = NULL
+simul_m_counter = NULL
+simul_f_counter = NULL
 simul_b_counter = NULL
 
 simul_f = NULL
@@ -626,7 +881,7 @@ names(pmtct$needpmtct) = as.character(1970:2030)
 # we select HIV demo proj
 hivdemo_proj <- hivdemo_proj_list[[cnt]]
 
-# repeat again to create a new counterfatual sample
+
 #clear all counter factual sample and pmtct
 samp_1 = NULL
 pmtct_1 = NULL
@@ -634,18 +889,59 @@ pmtct_1 = NULL
 if (!is.na(counter_years[counter_years$country == cnt, ]$start)) {
   # define counterfactuals
   counter_years_loop = counter_years[counter_years$country == cnt, ]
-  
-  samp_1 <- make_country[[cnt]]$counter_samp
-  
+
+  # Apply counterfactual opperation to every row of samp
+  samp_new <- function(samp, counter_years_loop) {
+    stopifnot(is.matrix(samp) || is.data.frame(samp))
+
+    samp <- as.matrix(samp)
+
+    convert <- (ncol(samp) - 4) / 2
+
+    start <- as.numeric(counter_years_loop[2])
+
+    # if NA, end becomes 30(ie no recovery)
+    end <- as.numeric(ifelse(
+      !is.na(counter_years_loop[3]),
+      (as.numeric(counter_years_loop[3]) - 30 - 1),
+      30
+    ))
+
+    start_female <- start - 30
+    start_dx     <- convert + (start - 40)
+    end_dx       <- start_dx + (end - start_female)
+
+    clamp <- function(i) max(1, min(ncol(samp), as.integer(i)))
+
+    sf <- clamp(start_female)
+    e1 <- clamp(min(end, convert))
+
+    sd <- clamp(start_dx)
+    e2 <- clamp(min(end_dx, convert + convert - 10))
+
+    # apply to all rows
+    if (sf <= e1) samp[, sf:e1] <- samp[, sf]
+    if (sd <= e2) samp[, sd:e2] <- samp[, sd]
+
+    samp
+  }
+  if (!is.na(counter_years_loop$start)) {
+    samp_1 = samp_new(samp, counter_years_loop)
+  } else{
+    print("non-counter samp")
+    samp_1 = samp
+  }
+
   #counterfactual ANC
+
   start_anc = counter_years_loop$start
-  
+
   names(pmtct$anc_test) = as.character(2000:2030)
   names(pmtct$needpmtct) = as.character(1970:2030)
   names(pmtct$receivepmtct) = as.character(1970:2030)
-  
+
   pmtct_1 = pmtct
-  
+
   # find the number of years which have data, using testing data
   anc_indx_years <-
     pmtct$anc_test[!is.na(pmtct$anc_test[2, ])]
@@ -654,91 +950,63 @@ if (!is.na(counter_years[counter_years$country == cnt, ]$start)) {
                                          pmtct$anc_test[2, ] == 0)])
   anc_data_idx <-
     fp$ss$PROJ_YEARS - ((fp$ss$PROJ_YEARS + 1970 - 1) - anc_data_years)
-  
+
   # Find valid columns where row 2 is not NA
   valid_cols <-
     which(!(is.na(pmtct$anc_test[2, ]) |
               pmtct$anc_test[2, ] == 0))  # Faster than repeated indexing
-  
+
   # anc tested and tested anc pos
   anc_tested <-
-    as.integer(colSums(pmtct$anc_test[c(2, 5), valid_cols], na.rm = T))
+    as.integer(colSums(pmtct$anc_test[c(2, 5), valid_cols, drop = FALSE], na.rm = T))
   anc_pos <- as.integer(pmtct$anc_test[3, valid_cols])
-  
+
   # Extract birth indices
   births_idx <- colnames(pmtct$anc_test)[valid_cols]
-  
+
   # Compute ANC coverage,  nb women tested at anc1 / births
   anc_cov <- anc_tested / pmtct$births[births_idx]
-  
+
   # Compute ANC positive proportion
   anc_pos_prop <- anc_pos / anc_tested
-  
+
   anc_tests_prob = as.numeric(pmtct$receivepmtct) / as.numeric(pmtct$needpmtct)
   anc_tests_prob[is.na(anc_tests_prob)] <- 0
   names(anc_tests_prob) <-
     fp$ss$proj_start:(fp$ss$proj_start + fp$ss$PROJ_YEARS - 1)
-  
+
   #if (any(anc_tests_prob > 1)) { print("check spectrum's pmtct inputs, prob of being tested at anc >100%") }
   anc_tests_prob[anc_tests_prob > 1] <-
     0.999 # or we could put a default of 95% (to discuss)
-  
+
   # linear interpolation to remove any missing data
   if (length(anc_cov) != 0) {
     # apply known data
     anc_tests_prob[anc_data_idx] <- anc_cov
-    
+
     # predict using artcov method past the date (for projection)
     anc_tests_prob[max(anc_data_idx):fp$ss$PROJ_YEARS] <-
       anc_tests_prob[max(anc_data_idx):fp$ss$PROJ_YEARS]
-    
-    
+
+
   }
   # identify years when ANC should be applied
   Years_anc = names(which(anc_tests_prob[start_anc] > anc_tests_prob[start_anc:61]))
   year_start = names(anc_tests_prob[start_anc])
   #fixes some issues with country files
-  
-  
+
+
   if (length(Years_anc) > 0) {
     # adjust anctest
     pmtct_1$anc_test[, Years_anc] = pmtct$anc_test[, which(names(pmtct$anc_test) == year_start)]
     # if needed adjust recive/need pmtct, all countries should have anctest but just incase one year is missing.
-    pmtct_1$receivepmtct[which(names(pmtct$anc_test) == Years_anc)] = pmtct$receivepmtct[which(names(pmtct$anc_test) == year_start)]
-    pmtct_1$needpmtct[which(names(pmtct$anc_test) == Years_anc)] = pmtct$needpmtct[which(names(pmtct$anc_test) == year_start)]
+    pmtct_1$receivepmtct[names(pmtct_1$receivepmtct) %in% Years_anc] = pmtct$receivepmtct[[year_start]]
+    pmtct_1$needpmtct[names(pmtct_1$needpmtct) %in% Years_anc] = pmtct$needpmtct[[year_start]]
   }
 }
 
 
-# time to diagnosis
-simul_tdxF = simul_pool_time_dx_agg_prev(
-  samp = samp,
-  mod = make_country[[cnt]]$mod,
-  fp = make_country[[cnt]]$fp,
-  hivdemo_proj = hivdemo_proj_list[[cnt]],
-  pmtct = pmtct_list[[cnt]],
-  year = 2015:2023,
-  std = F,
-  age = c("15-24", "25-34", "35-49", "50-99"),
-  sex = "female",
-  parallel = T
-)
-print(1)
-simul_tdxM = simul_pool_time_dx_agg_prev(
-  samp = samp,
-  mod = make_country[[cnt]]$mod,
-  fp = make_country[[cnt]]$fp,
-  hivdemo_proj = hivdemo_proj_list[[cnt]],
-  pmtct = pmtct_list[[cnt]],
-  year = 2015:2023,
-  std = F,
-  age = c("15-24", "25-34", "35-49", "50-99"),
-  sex = "male",
-  parallel = T
-)
-
-print(2)
-
+# time to diagnosis, both sexes (sex-specific estimates are pooled from this run)
 simul_tdxB = simul_pool_time_dx_agg_prev(
   samp = samp,
   mod = make_country[[cnt]]$mod,
@@ -753,58 +1021,17 @@ simul_tdxB = simul_pool_time_dx_agg_prev(
 )
 print(3)
 
-tdx_agg_simul_male[[cnt]]$out_simul_tdx_all = simul_tdxM
-tdx_agg_simul_female[[cnt]]$out_simul_tdx_all = simul_tdxF
 tdx_agg_simul_both[[cnt]]$out_simul_tdx_all = simul_tdxB
 
-make_country[[cnt]]$tdx_male$out_simul_tdx_all = simul_tdxM
-make_country[[cnt]]$tdx_female$out_simul_tdx_all = simul_tdxF
 make_country[[cnt]]$tdx_both$out_simul_tdx_all = simul_tdxB
 
-saveRDS(tdx_agg_simul_male,
-        paste0(here::here("outputs"),
-               "/male time to dx.rda"))
-saveRDS(tdx_agg_simul_female,
-        paste0(here::here("outputs"),
-               "/female time to dx.rda"))
 saveRDS(tdx_agg_simul_both,
-        paste0(here::here("outputs"),
-               "/both time to dx.rda"))
+        here::here("data", "both tdx observed.rda"))
 gc()
-
 
 # counterfactual time to diagnosis
 if (!(is.null(samp_1))) {
-  simul_tdxF_counter = simul_pool_time_dx_agg_prev(
-    samp = samp_1,
-    mod = make_country[[cnt]]$mod,
-    fp = make_country[[cnt]]$fp,
-    hivdemo_proj = hivdemo_proj_list[[cnt]],
-    pmtct = pmtct_1,
-    year = 2015:2023,
-    std = F,
-    age = c("15-24", "25-34", "35-49", "50-99"),
-    sex = "female",
-    parallel = T
-  )
-  
-  print(4)
-  
-  simul_tdxM_counter = simul_pool_time_dx_agg_prev(
-    samp = samp_1,
-    mod = make_country[[cnt]]$mod,
-    fp = make_country[[cnt]]$fp,
-    hivdemo_proj = hivdemo_proj_list[[cnt]],
-    pmtct = pmtct_1,
-    year = 2015:2023,
-    std = F,
-    age = c("15-24", "25-34", "35-49", "50-99"),
-    sex = "male",
-    parallel = T
-  )
-  
-  print(5)
-  
+
   simul_tdxB_counter = simul_pool_time_dx_agg_prev(
     samp = samp_1,
     mod = make_country[[cnt]]$mod,
@@ -815,27 +1042,18 @@ if (!(is.null(samp_1))) {
     std = F,
     age = c("15-24", "25-34", "35-49", "50-99"),
     sex = c("male", "female"),
-    parallel = T
-  )
-  
+    parallel = T)
+
   print(6)
-  
-  tdx_agg_simul_male_counter[[cnt]]$out_simul_tdx_all = simul_tdxM_counter
-  tdx_agg_simul_female_counter[[cnt]]$out_simul_tdx_all = simul_tdxF_counter
+
   tdx_agg_simul_both_counter[[cnt]]$out_simul_tdx_all = simul_tdxB_counter
-  
-  make_country[[cnt]]$tdx_male_counter$out_simul_tdx_all = simul_tdxM_counter
-  make_country[[cnt]]$tdx_female_counter$out_simul_tdx_all = simul_tdxF_counter
+
   make_country[[cnt]]$tdx_both_counter$out_simul_tdx_all = simul_tdxB_counter
-  
-  saveRDS(tdx_agg_simul_male_counter,
-          paste0(here::here("outputs"), "/male time to dx counter.rda"))
+
   saveRDS(
-    tdx_agg_simul_female_counter,
-    paste0(here::here("outputs"), "/female time to dx counter.rda")
+    tdx_agg_simul_both_counter,
+    here::here("data", "both tdx counter.rda")
   )
-  saveRDS(tdx_agg_simul_both_counter,
-          paste0(here::here("outputs"), "/both time to dx counter.rda"))
   gc()
 }
 
@@ -884,11 +1102,14 @@ make_country[[cnt]]$aware_male$out_simul_aware_all = simul_m
 make_country[[cnt]]$aware_female$out_simul_aware_all = simul_f
 make_country[[cnt]]$aware_both$out_simul_aware_all = simul_b
 
-saveRDS(aware_agg_simul_male, paste0(here::here("outputs"), "/male aware.rda"))
+saveRDS(aware_agg_simul_male,
+        here::here("data", "male aware observed.rda"))
 saveRDS(aware_agg_simul_female,
-        paste0(here::here("outputs"), "/female aware.rda"))
-saveRDS(aware_agg_simul_both, paste0(here::here("outputs"), "/both aware.rda"))
+        here::here("data", "female aware observed.rda"))
+saveRDS(aware_agg_simul_both,
+        here::here("data", "both aware observed.rda"))
 gc()
+
 
 # counterfactual simul
 if (!(is.null(samp_1))) {
@@ -903,9 +1124,9 @@ if (!(is.null(samp_1))) {
       age = c("15-24", "25-34", "35-49", "50-99"),
       sex = c("male")
     )
-  
+
   print(10)
-  
+
   simul_f_counter <-
     simul_aware_agg(
       samp = samp_1,
@@ -930,40 +1151,62 @@ if (!(is.null(samp_1))) {
       sex = c("male", "female")
     )
   print(12)
-  
+
   aware_agg_simul_male_counter[[cnt]]$out_simul_aware_all = simul_m_counter
   aware_agg_simul_female_counter[[cnt]]$out_simul_aware_all = simul_f_counter
   aware_agg_simul_both_counter[[cnt]]$out_simul_aware_all = simul_b_counter
-  
+
   make_country[[cnt]]$aware_male_counter$out_simul_aware_all = simul_m_counter
   make_country[[cnt]]$aware_female_counter$out_simul_aware_all = simul_f_counter
   make_country[[cnt]]$aware_both_counter$out_simul_aware_all = simul_b_counter
-  
-  saveRDS(aware_agg_simul_male_counter,
-          paste0(here::here("outputs"), "/male aware counter.rda"))
-  saveRDS(aware_agg_simul_female_counter,
-          paste0(here::here("outputs"), "/female aware counter.rda"))
-  saveRDS(aware_agg_simul_both_counter,
-          paste0(here::here("outputs"), "/both aware counter.rda"))
+
+  saveRDS(
+    aware_agg_simul_male_counter,
+    here::here("data", "male aware counter.rda")
+  )
+  saveRDS(
+    aware_agg_simul_female_counter,
+    here::here("data", "female aware counter.rda")
+  )
+  saveRDS(
+    aware_agg_simul_both_counter,
+    here::here("data", "both aware counter.rda")
+  )
   gc()
 }
 
+# make_country save
+saveRDS(
+  object = make_country,
+  file = here::here('data/make_country_simul_final.rds')
+)
 
 ```
 
 ----
 goal: visualizes time to diagnoses, awarness, and proportion unaware
 estimate: ~ 5 seconds 
-comments: all other graphs are aggregates(pooled or geospacial) or derivatives (ttd difference) of the following 3 graphs
-comments2: if you would like all the graphs in the paper 3.0-3.6 provides all manuscirpt and supplemental 1 graphs, 4.0 provides supplemental 2 (alongside 4.1, svg vs word) but these require original sets of PJNZ files
-outputs: time to diagnoses, number unaware, and proportion status awareness, compare to data_visualization files
+comments: all other graphs are aggregates (pooled or geospacial) or derivatives (ttd difference) of the following 3 graphs
+comments2: if you would like all the graphs in the paper, 3.0-3.9 provide the manuscript figures, supplementary figures and source data, and 4.0 and 4.1 provide the national estimates (svg vs word), but these require the original sets of PJNZ files
+outputs: time to diagnoses, number unaware, and proportion status awareness
 ----
-
 ```{r graphing}
 
 cnt = "Malawi"
-# graph the total tests from 2015 to 2023
-# plots time to diagnoses for Malawi for both counterfactual and observed 
+
+# sex-specific time to diagnosis pooled from the both-sex run (as in 3.3 and 4.1)
+tdx_b <- setNames(list(make_country[[cnt]]$tdx_both), cnt)
+make_country[[cnt]]$tdx_male   <- pool_age_groups(tdx_b, sex_grps = "male")[[cnt]]
+make_country[[cnt]]$tdx_female <- pool_age_groups(tdx_b, sex_grps = "female")[[cnt]]
+if (!is.null(make_country[[cnt]]$tdx_both_counter)) {
+  tdx_bc <- setNames(list(make_country[[cnt]]$tdx_both_counter), cnt)
+  make_country[[cnt]]$tdx_male_counter <-
+    pool_age_groups(tdx_bc, sex_grps = "male")[[cnt]]
+  make_country[[cnt]]$tdx_female_counter <-
+    pool_age_groups(tdx_bc, sex_grps = "female")[[cnt]]
+}
+
+# plots time to diagnoses for Malawi for both counterfactual and observed
 counterfactual_ttd(make_country, cnt)
 
 # plots awareness

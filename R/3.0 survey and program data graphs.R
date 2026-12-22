@@ -1,7 +1,10 @@
 library(ggh4x)
 library(tidyverse)
+library(first90)
+source(here::here("R/0.8 ncomms figure functions.R"))
 
-make_country = readRDS("outputs/AHD/make_country_simul_final.rds")
+
+make_country = readRDS(here::here("data/make_country_simul_final.rds"))
 
 
 # make survey program and ANC program data/ pmtct data avilibility graphs
@@ -323,23 +326,23 @@ strip_theme <- strip_themed(
   ),
   text_y = list(
     "Western\nAfrica" = element_text(
-      size = 12,
-      face = "bold",
+      size = 8.7,
+      face = "plain",
       color = "black"
     ),
     "Central\nAfrica" = element_text(
-      size = 12,
-      face = "bold",
+      size = 8.7,
+      face = "plain",
       color = "black"
     ),
     "Eastern\nAfrica" = element_text(
-      size = 12,
-      face = "bold",
+      size = 8.7,
+      face = "plain",
       color = "black"
     ),
     "Southern\nAfrica" = element_text(
-      size = 12,
-      face = "bold",
+      size = 8.7,
+      face = "plain",
       color = "black"
     )
   )
@@ -395,7 +398,7 @@ combined_plot <- ggplot() +
       yend = country,
       color = Modality
     ),
-    linewidth = 1
+    linewidth = 0.4
   ) +
   
   # Survey points
@@ -407,7 +410,7 @@ combined_plot <- ggplot() +
       shape = factor(shape_sex),
       color = surveytype
     ),
-    size = 3
+    size = 1.3
   ) +
   
   # Overlay white dot
@@ -416,7 +419,7 @@ combined_plot <- ggplot() +
     aes(x = year, y = country),
     shape = 16,
     color = "white",
-    size = 1.2
+    size = 0.5
   )+
   
   scale_color_manual(
@@ -474,7 +477,7 @@ combined_plot <- ggplot() +
       override.aes = list(
         linetype  = c(1, 0, 0, 1, 0, 0),
         shape     = c(NA, 16, 16, NA, 16, 16),
-        linewidth = c(1, 0, 0, 1, 0, 0)
+        linewidth = c(0.4, 0, 0, 0.4, 0, 0)
       )
     ),
     shape = guide_legend(
@@ -492,21 +495,49 @@ combined_plot <- ggplot() +
     legend.title = element_text(face = "bold")
   )
 path_out <-
-  here::here("outputs/Paper 2026/AHD/survey and program graph")
+  here::here("outputs/survey and program graph")
 
+# text sizes match Figure 1 in the manuscript (8.5 x 11 in original shown
+# 156 mm wide): country and region labels 8.7 pt, years and legend keys
+# 7 pt, legend titles 8.7 pt
+combined_plot <- combined_plot + theme_ncomms() +
+  theme(axis.text.y     = element_text(size = 8.7),
+        axis.text.x     = element_text(size = 7),
+        legend.text     = element_text(size = 7),
+        legend.title    = element_text(size = 8.7),
+        legend.key.size = unit(4, "mm"))
 combined_plot
-ggsave(
-  plot = combined_plot,
-  file = paste0(path_out, "/paper_survey_data.png"),
-  width = 8.5,
-  height = 11,
-  dpi = 700,
-  scale = 1
-)
 
+# Figure 1 (single panel): saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(combined_plot, "fig1_survey_program")
 
-svglite::svglite(fn <- file.path(file = paste0(path_out, "/paper_survey_data.svg")),
-                 width = 8.5, height = 11)
-print(combined_plot)
-dev.off()
+# Figure 1 source data: years with programme data by modality and surveys
+# by gender and serostatus data, as drawn (no programme test counts)
+fig1_type <- c(anc = "ANC/Non-ANC HTS", tot = "Total HTS only",
+               DHS = "DHS/AIS", MICS = "MICS", PHIA = "PHIA",
+               other = "Other")
+fig1_sex  <- c(female = "Women", both = "Both", male = "Men")
+fig1_prg  <- df_segments %>%
+  transmute(region              = gsub("\n", " ", as.character(region)),
+            country             = as.character(country),
+            source              = "Programme data",
+            type                = unname(fig1_type[Modality]),
+            year                = year_start,
+            year_end            = year_end,
+            gender              = NA_character_,
+            hiv_serostatus_data = NA_character_)
+fig1_srv  <- surveydf %>%
+  transmute(region              = gsub("\n", " ", as.character(region)),
+            country             = as.character(country),
+            source              = "Survey",
+            type                = unname(fig1_type[surveytype]),
+            year                = year,
+            year_end            = NA_real_,
+            gender              = unname(fig1_sex[sex]),
+            hiv_serostatus_data = ifelse(hivstatus == "serodata", "Yes",
+                                         "No"))
+fig1_dat  <- bind_rows(fig1_prg, fig1_srv) %>%
+  distinct() %>%
+  arrange(region, country, source, type, year)
+save_ncomms_data(fig1_dat, "fig1_survey_program")
 

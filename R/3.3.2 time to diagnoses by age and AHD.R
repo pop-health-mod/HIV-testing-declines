@@ -1,28 +1,28 @@
-source(here::here("0.6 time dx functions.R"))
-source(here::here("0.4 functions.R"))
-source(here::here("1.1 tot test out.R"))
-source(here::here("1.0 simmod.R"))
+source(here::here("R/0.6 time dx functions.R"))
+source(here::here("R/0.4 functions.R"))
+source(here::here("R/1.1 tot test out.R"))
+source(here::here("R/1.0 simmod.R"))
+source(here::here("R/0.8 ncomms figure functions.R"))
 library(tidyverse)
 library(scales)
 
-path_out <- here::here("outputs/paper 2026/AHD/TDX")
-counter_years <-  read_rds("data/counter_years.rds")
+path_out <- here::here("outputs/TDX")
+counter_years <-  readRDS(here::here("data/counter_years.rds"))
 # observed
-out_dir <- here::here("outputs/AHD")
+out_dir <- here::here("data")
 
 rd <- function(tag) {
   f <- file.path(out_dir, paste0(tag, ".rda"))
-  if (file.exists(f))
-    readRDS(f)
-  else
-    list()
+  if (!file.exists(f))
+    stop("missing input: ", f)
+  readRDS(f)
 }
 
 ## ---- factual ----
-simul_tdxB_unpool <- rd("both time to dx all 1")
+simul_tdxB_unpool <- rd("both tdx observed")
 
 ## ---- counterfactual ----
-simul_tdxB_unpool_counter <- rd("both time to dx counter 1")
+simul_tdxB_unpool_counter <- rd("both tdx counter")
 
 # extract pooled estimats for both
 simul_tdxB   <- extract_pooled(simul_tdxB_unpool)
@@ -43,7 +43,7 @@ tdx_male_50_99 <- pool_age_groups(simul_tdxB_unpool, sex_grps = "male", age_grps
 # female
 tdx_female_15_24 <- pool_age_groups(simul_tdxB_unpool, sex_grps = "female", age_grps = "15-24")
 tdx_female_25_34 <- pool_age_groups(simul_tdxB_unpool, sex_grps = "female", age_grps = "25-34")
-tdx_female_35_49 <- pool_age_groups(simul_tdxB_unpool, sex_grps = "female", age_grps = "50-99")
+tdx_female_35_49 <- pool_age_groups(simul_tdxB_unpool, sex_grps = "female", age_grps = "35-49")
 tdx_female_50_99 <- pool_age_groups(simul_tdxB_unpool, sex_grps = "female", age_grps = "50-99")
 
 
@@ -55,7 +55,7 @@ tdx_male_50_99_c <- pool_age_groups(simul_tdxB_unpool_counter, sex_grps = "male"
 # female
 tdx_female_15_24_c <- pool_age_groups(simul_tdxB_unpool_counter, sex_grps = "female", age_grps = "15-24")
 tdx_female_25_34_c <- pool_age_groups(simul_tdxB_unpool_counter, sex_grps = "female", age_grps = "25-34")
-tdx_female_35_49_c <- pool_age_groups(simul_tdxB_unpool_counter, sex_grps = "female", age_grps = "50-99")
+tdx_female_35_49_c <- pool_age_groups(simul_tdxB_unpool_counter, sex_grps = "female", age_grps = "35-49")
 tdx_female_50_99_c <- pool_age_groups(simul_tdxB_unpool_counter, sex_grps = "female", age_grps = "50-99")
 
 #isolate to only countries with a decline
@@ -385,24 +385,24 @@ make_ttd_plot <- function(sex, show_ylab = TRUE) {
     geom_ribbon(data = get(old), aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci, group = 1),
                 fill = col_old, alpha = alpha_old[2]) +
     geom_line(data = get(old), aes(x = year, y = time_dx, colour = lab_old, linetype = obs),
-              linewidth = 1) +
+              linewidth = 0.5) +
     geom_ribbon(data = get(old_counter), aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci, group = 1),
                 fill = col_old, alpha = alpha_old[2]) +
     geom_line(data = get(old_counter), aes(x = year, y = time_dx, colour = lab_old, linetype = cf),
-              linewidth = 1) +
+              linewidth = 0.5) +
     geom_ribbon(data = get(young), aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci, group = 1),
                 fill = col_young, alpha = alpha_old[1]) +
     geom_line(data = get(young), aes(x = year, y = time_dx, colour = lab_young, linetype = obs),
-              linewidth = 1) +
+              linewidth = 0.5) +
     geom_ribbon(data = get(young_counter), aes(x = year, ymin = time_dx_lci, ymax = time_dx_uci, group = 1),
                 fill = col_young, alpha = alpha_old[1]) +
     geom_line(data = get(young_counter), aes(x = year, y = time_dx, colour = lab_young, linetype = cf),
-              linewidth = 1) +
+              linewidth = 0.5) +
     scale_colour_manual(values = age_cols, drop = FALSE) +
     scale_linetype_manual(values = lty_vals, drop = FALSE) +
     theme_minimal() +
     labs(title = ifelse(ty == "Female","Women","Men"), x = NULL,
-         y = if (show_ylab) "Years to Diagnosis or AIDS Death" else NULL) +
+         y = if (show_ylab) "Years to diagnosis or AIDS death" else NULL) +
     scale_x_continuous(breaks = seq(start_year, end_year, 1), limits = c(start_year, 2023)) +
     coord_cartesian(ylim = c(0, 4.5)) +
     theme(
@@ -412,7 +412,8 @@ make_ttd_plot <- function(sex, show_ylab = TRUE) {
       axis.title.y = element_text(size = 15),
       axis.text.x  = element_text(size = 15, angle = 45, vjust = 1, hjust = 1),
       axis.text.y  = element_text(size = 15)
-    )
+    ) +
+    theme_ncomms()
 }
 # ---- assemble: two panels on top, single legend row beneath 
 p_female <- make_ttd_plot("female", show_ylab = TRUE)
@@ -430,7 +431,7 @@ p_leg <- ggplot(leg_df[c(1,2,5,6),], aes(x, y)) +
   # alpha here is LEGEND-ONLY (p_leg is never drawn), so bump it for a
   # clearly visible band swatch without touching the 0.25 panel ribbons
   geom_ribbon(aes(ymin = y, ymax = y, fill = grp), alpha = 0.40) +
-  geom_line(aes(colour = grp, linetype = lty), linewidth = 1) +
+  geom_line(aes(colour = grp, linetype = lty), linewidth = 0.5) +
   scale_colour_manual(values = age_cols[1:2], drop = FALSE, name = NULL) +
   scale_fill_manual(  values = age_cols[1:2], drop = FALSE, name = NULL) +
   scale_linetype_manual(values = lty_vals, drop = FALSE, name = NULL) +
@@ -438,42 +439,52 @@ p_leg <- ggplot(leg_df[c(1,2,5,6),], aes(x, y)) +
     # IDENTICAL guide spec on colour AND fill => the two merge into a single
     # guide; each key then overlays the line (colour) on the band (fill)
     colour   = guide_legend(order = 1, nrow = 1, byrow = TRUE,
-                            override.aes = list(linetype = 1, linewidth = 1)),
+                            override.aes = list(linetype = 1, linewidth = 0.5)),
     fill     = guide_legend(order = 1, nrow = 1, byrow = TRUE,
-                            override.aes = list(linetype = 1, linewidth = 1)),
+                            override.aes = list(linetype = 1, linewidth = 0.5)),
     linetype = guide_legend(order = 2, nrow = 1,
-                            override.aes = list(colour = "black", linewidth = 0.8))
+                            override.aes = list(colour = "black", linewidth = 0.4))
   ) +
   theme_minimal(base_size = 13) +
-  theme(legend.position = "bottom", legend.box = "horizontal")
-# ---- robust guide-box extractor (works pre- and post-ggplot2 3.5) 
-get_legend_grob <- function(p) {
-  g   <- ggplotGrob(p)
-  nm  <- vapply(g$grobs, function(z) z$name, character(1))
-  idx <- grep("guide-box", nm)
-  keep <- idx[!vapply(g$grobs[idx], inherits, logical(1), "zeroGrob")]
-  if (length(keep) == 0) keep <- idx            # fallback for older ggplot2
-  g$grobs[[keep[1]]]
-}
+  theme(legend.position = "bottom", legend.box = "horizontal") +
+  theme_ncomms()
+# get_legend_grob() now lives in "0.8 ncomms figure functions.R"
 legend <- get_legend_grob(p_leg)
 
 
 panel <- (p_female | p_male) / wrap_elements(legend) +
-  plot_layout(heights = c(1, 0.18)) +
-  plot_annotation(
-    title = paste0(
-      "Pooled Median Time to Diagnosis or AIDS Death by Age Group\n",
-      "in Countries With a Decline: ", start_year, "-", end_year
-    ),
-    theme = theme(plot.title = element_text(hjust = 0.5, size = 16, face = "bold"))
-  )
+  plot_layout(heights = c(1, 0.12))
 panel
 
-ggsave(
-  plot  = panel,
-  file  = paste0(path_out, "/_tdx_paper male_female panel 15_24 vs 25_99.png"),
-  width = 10, height = 6, dpi = 500, scale = 1
-)
+# Figure 4d: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(panel, "fig4d_ttd_age")
+
+# Figure 4d source data: by gender, age group and scenario
+fig4d_dat <- bind_rows(
+  mutate(female_agg_15_24, gender = "Women", age_group = "15-24",
+         scenario = "Observed"),
+  mutate(female_agg_counter_15_24, gender = "Women", age_group = "15-24",
+         scenario = "Counterfactual"),
+  mutate(female_agg_25_99, gender = "Women", age_group = "25-99",
+         scenario = "Observed"),
+  mutate(female_agg_counter_25_99, gender = "Women", age_group = "25-99",
+         scenario = "Counterfactual"),
+  mutate(male_agg_15_24, gender = "Men", age_group = "15-24",
+         scenario = "Observed"),
+  mutate(male_agg_counter_15_24, gender = "Men", age_group = "15-24",
+         scenario = "Counterfactual"),
+  mutate(male_agg_25_99, gender = "Men", age_group = "25-99",
+         scenario = "Observed"),
+  mutate(male_agg_counter_25_99, gender = "Men", age_group = "25-99",
+         scenario = "Counterfactual")
+) %>%
+  filter(year %in% 2015:2023) %>%
+  transmute(year, gender, age_group, scenario,
+            estimate    = time_dx,
+            lower_95CrI = time_dx_lci,
+            upper_95CrI = time_dx_uci,
+            units       = "Years to diagnosis or AIDS death")
+save_ncomms_data(fig4d_dat, "fig4d_ttd_age")
 
 
 # ----plot male_female AHD----
@@ -617,7 +628,7 @@ plot = ggplot() +
 plot
 ggsave(
   plot = plot,
-  file = paste0(path_out, "/_tdx_paper male_female AHD.png"),
+  file = file.path(path_out, "_tdx_paper male_female AHD.png"),
   width = 5,
   height = 5,
   dpi = 500,
@@ -663,7 +674,11 @@ df_seg <- df_ahd %>%
     excess   = pmax(Observed - Counterfactual, 0),
     baseline = Observed - excess,
     year_num = as.integer(as.character(year)),
-    xc = year_num + ifelse(sex == "Male", -offset, offset)
+    xc = year_num + ifelse(sex == "Male", -offset, offset),
+    # bar edges stored in the data (not computed from bar_w inside aes()),
+    # so the saved panel redraws in a fresh session (3.7)
+    xmin = xc - bar_w / 2,
+    xmax = xc + bar_w / 2
   ) %>%
   pivot_longer(c(baseline, excess), names_to = "seg", values_to = "p") %>%
   mutate(seg = factor(seg, levels = c("baseline", "excess"))) %>%
@@ -682,9 +697,9 @@ fill_vals <- c(
   "Women: No declines"       = "#EBC7BE")
 
 plot_bar <- ggplot(df_seg) +
-  geom_rect(aes(xmin = xc - bar_w/2, xmax = xc + bar_w/2,
+  geom_rect(aes(xmin = xmin, xmax = xmax,
                 ymin = ymin, ymax = ymax, fill = fill_grp),
-            colour = "white", linewidth = 0.3) +
+            colour = "white", linewidth = 0.15) +
   scale_x_continuous(breaks = sort(unique(df_seg$year_num)),
                      expand = expansion(add = 0.5)) +
   scale_y_continuous(labels = percent_format(accuracy = 1),
@@ -693,10 +708,9 @@ plot_bar <- ggplot(df_seg) +
                      expand = expansion(mult = c(0, 0.02))) +
   scale_fill_manual(values = fill_vals, name = NULL,
                     guide = guide_legend(ncol = 2, byrow = FALSE,
-                                         keywidth  = unit(14, "pt"),
-                                         keyheight = unit(14, "pt"))) +
-  labs(title    = "Pooled Composition of Diagnoses\n with AHD by Gender 2015-2023",
-       x = NULL, y = "Share of people diagnosed") +
+                                         keywidth  = unit(2.5, "mm"),
+                                         keyheight = unit(2.5, "mm"))) +
+  labs(x = NULL, y = "Share of diagnoses with AHD") +
   theme_minimal(base_size = 13) +
   theme(
     plot.title         = element_text(hjust = 0.5, face = "bold", size = 18),
@@ -705,23 +719,21 @@ plot_bar <- ggplot(df_seg) +
     axis.text.x        = element_text(size = 17, angle = 45,hjust = 1,vjust=1),
     panel.grid.major.x = element_blank(),
     panel.grid.minor   = element_blank(),
-    panel.grid.major.y = element_line(colour = "grey90", linewidth = 0.4),
-    axis.line.x        = element_line(colour = "grey75", linewidth = 0.4),
-    axis.ticks.x       = element_line(colour = "grey75", linewidth = 0.3),
+    panel.grid.major.y = element_line(colour = "grey90", linewidth = 0.15),
+    axis.line.x        = element_line(colour = "grey75", linewidth = 0.2),
+    axis.ticks.x       = element_line(colour = "grey75", linewidth = 0.15),
     legend.position    = "none",
     legend.text        = element_text(size = 15),
     legend.margin      = margin(t = 6),
   )
 
+# legend-free version superseded by the one below (Figure 4c)
 plot_bar
-ggsave(plot = plot_bar,
-       file = paste0(path_out, "/_tdx_paper stacked bar sex dodged.png"),
-       width = 5, height = 5, dpi = 500, scale = 1)
 
 plot_bar <- ggplot(df_seg) +
-  geom_rect(aes(xmin = xc - bar_w/2, xmax = xc + bar_w/2,
+  geom_rect(aes(xmin = xmin, xmax = xmax,
                 ymin = ymin, ymax = ymax, fill = fill_grp),
-            colour = "white", linewidth = 0.3) +
+            colour = "white", linewidth = 0.15) +
   scale_x_continuous(breaks = sort(unique(df_seg$year_num)),
                      expand = expansion(add = 0.5)) +
   scale_y_continuous(labels = percent_format(accuracy = 1),
@@ -730,10 +742,9 @@ plot_bar <- ggplot(df_seg) +
                      expand = expansion(mult = c(0, 0.02))) +
   scale_fill_manual(values = fill_vals, name = NULL,
                     guide = guide_legend(ncol = 2, byrow = FALSE,
-                                         keywidth  = unit(14, "pt"),
-                                         keyheight = unit(14, "pt"))) +
-  labs(title    = "Pooled Composition of Diagnoses\n with AHD by Gender 2015-2023",
-       x = NULL, y = "Share of people diagnosed") +
+                                         keywidth  = unit(2.5, "mm"),
+                                         keyheight = unit(2.5, "mm"))) +
+  labs(x = NULL, y = "Share of diagnoses with AHD") +
   theme_minimal(base_size = 13) +
   theme(
     plot.title         = element_text(hjust = 0.5, face = "bold", size = 18),
@@ -742,17 +753,74 @@ plot_bar <- ggplot(df_seg) +
     axis.text.x        = element_text(size = 17, angle = 45,hjust = 1,vjust=1),
     panel.grid.major.x = element_blank(),
     panel.grid.minor   = element_blank(),
-    panel.grid.major.y = element_line(colour = "grey90", linewidth = 0.4),
-    axis.line.x        = element_line(colour = "grey75", linewidth = 0.4),
-    axis.ticks.x       = element_line(colour = "grey75", linewidth = 0.3),
+    panel.grid.major.y = element_line(colour = "grey90", linewidth = 0.15),
+    axis.line.x        = element_line(colour = "grey75", linewidth = 0.2),
+    axis.ticks.x       = element_line(colour = "grey75", linewidth = 0.15),
     legend.position    = "bottom",
     legend.text        = element_text(size = 15),
     legend.margin      = margin(t = 6),
   )
 
+plot_bar <- plot_bar + theme_ncomms()
 plot_bar
-ggsave(plot = plot_bar,
-       file = paste0(path_out, "/_tdx_paper stacked bar sex dodged legend.png"),
-       width = 8, height = 5, dpi = 500, scale = 1)
+
+# Figure 4c: saved for "3.7 ncomms figure assembly.R"
+save_ncomms_panel(plot_bar, "fig4c_ahd")
+
+# Figure 4c source data: stacked bar segments, share of diagnoses (%)
+fig4c_dat <- df_seg %>%
+  arrange(year_num, sex, seg) %>%
+  transmute(year      = year_num,
+            gender    = ifelse(sex == "Female", "Women", "Men"),
+            component = gsub("\n", " ", as.character(fill_grp)),
+            estimate  = p * 100,
+            units     = "Share of diagnoses with AHD (%)")
+save_ncomms_data(fig4c_dat, "fig4c_ahd")
 
 
+
+# ---- undiagnosed PLHIV attributable to testing declines, 2023 ----
+# paper text (Fig 3D): % more undiagnosed than counterfactual, extra
+# undiagnosed (thousands) and share of undiagnosed due to declines, by sex.
+# Pooled per draw over countries with a counterfactual; draws are paired
+# (2.2 builds each counterfactual sample row-wise from the observed one).
+
+# pool undiagnosed PLHIV in decline countries, compare with counterfactual
+# path : make_country .rds file, yr : reporting year, q : quantiles reported
+# usage: undiag_excess(here::here("data/make_country_simul_final.rds"))
+undiag_excess <- function(path, yr = 2023, q = c(0.5, 0.025, 0.975)) {
+  mc   <- readRDS(path)
+  obs  <- 0
+  cf   <- 0
+  used <- character(0)
+  for (cnt in names(mc)) {
+    cf_c <- mc[[cnt]]$counter_simul$unaware
+    if (is.null(cf_c)) next                 # no decline: no counterfactual
+    ob_c <- mc[[cnt]]$simul$unaware
+    if (!is.null(ob_c$unaware)) ob_c <- ob_c$unaware  # nested in some runs
+    if (is.null(ob_c)) stop("no observed undiagnosed for ", cnt)
+    obs  <- obs + as.matrix(ob_c[, 6:3005])
+    cf   <- cf + as.matrix(cf_c[, 6:3005])
+    meta <- ob_c[, 1:5]
+    used <- c(used, cnt)
+  }
+  res <- lapply(c("both", "male", "female"), function(s) {
+    r <- which(meta$year == yr & meta$agegr == "15+" & meta$sex == s)
+    stopifnot(length(r) == 1)
+    ex  <- obs[r, ] - cf[r, ]
+    out <- rbind(pct_more    = quantile(ex / cf[r, ], q) * 100,
+                 extra_000   = quantile(ex, q) / 1000,
+                 pct_of_undx = quantile(ex / obs[r, ], q) * 100)
+    data.frame(sex = s, metric = rownames(out), round(out, 1),
+               row.names = NULL)
+  })
+  res <- do.call(rbind, res)
+  names(res)[3:5] <- c("est", "lci", "uci")
+  attr(res, "countries") <- used
+  res
+}
+
+und_tab <- undiag_excess(here::here("data/make_country_simul_final.rds"))
+gc()
+length(attr(und_tab, "countries"))   # text says 30 countries
+und_tab

@@ -1,4 +1,4 @@
-survey_fit_all <- function(make_country, cnt) {
+survey_fit_all <- function(make_country, cnt,yearstart = 2015,yearend = 2023) {
   ## survey fits tot----
   
   panel_survey_theme <- theme(
@@ -22,8 +22,8 @@ survey_fit_all <- function(make_country, cnt) {
     sex = "female",
     hivstatus = hivstatus,
     age = "15-24",
-    year_start = 2000,
-    year_end = 2023,
+    year_start = yearstart,
+    year_end = yearend,
     TitleT = F,
     axisx = F,
     axisx_text = F
@@ -36,8 +36,8 @@ survey_fit_all <- function(make_country, cnt) {
     sex = "female",
     hivstatus = hivstatus,
     age = "25-34",
-    year_start = 2000,
-    year_end = 2023,
+    year_start = yearstart,
+    year_end = yearend,
     TitleT = F,
     axisy = F,
     axisx = F,
@@ -52,8 +52,8 @@ survey_fit_all <- function(make_country, cnt) {
     sex = "female",
     hivstatus = hivstatus,
     age = "35-49",
-    year_start = 2000,
-    year_end = 2023,
+    year_start = yearstart,
+    year_end = yearend,
     TitleT = F,
     axisy = F,
     axisx = F,
@@ -70,8 +70,8 @@ survey_fit_all <- function(make_country, cnt) {
     sex = "male",
     hivstatus = hivstatus,
     age = "15-24",
-    year_start = 2000,
-    year_end = 2023,
+    year_start = yearstart,
+    year_end = yearend,
     TitleT = F,
     axis_angle = 315
   )
@@ -83,8 +83,8 @@ survey_fit_all <- function(make_country, cnt) {
     sex = "male",
     hivstatus = hivstatus,
     age = "25-34",
-    year_start = 2000,
-    year_end = 2023,
+    year_start = yearstart,
+    year_end = yearend,
     TitleT = F,
     axisy = F,
     axisy_text = F,
@@ -98,8 +98,8 @@ survey_fit_all <- function(make_country, cnt) {
     sex = "male",
     hivstatus = hivstatus,
     age = "35-49",
-    year_start = 2000,
-    year_end = 2023,
+    year_start = yearstart,
+    year_end = yearend,
     TitleT = F,
     axisy = F,
     axisy_text = F,
@@ -121,7 +121,7 @@ survey_fit_all <- function(make_country, cnt) {
   
   survey_title = ggplot() +
     theme_void() +
-    labs(title = paste0("Proportion Evertested 2000 to 2023\nby age: ", cnt)) +
+    labs(title = paste0("Proportion Evertested ", yearstart," to ",yearend,"\nby age: ", cnt)) +
     theme(
       plot.title = element_text(
         hjust = 0,
@@ -137,7 +137,7 @@ survey_fit_all <- function(make_country, cnt) {
 }
 
 
-survey_fit_postive <- function(make_country,cnt){
+survey_fit_postive <- function(make_country,cnt,yearstart = 2015,yearend = 2023){
   
   panel_survey_theme <- theme(
     plot.title.position = "panel",
@@ -154,35 +154,35 @@ survey_fit_postive <- function(make_country,cnt){
   # female hiv+
   a1 = graph_evertest(make_country[[cnt]], cnt = cnt, dat_org = make_country[[cnt]]$survey_hts,
                       sex = "female", hivstatus = "positive", 
-                      age = "15-24", year_start = 2000, year_end = 2023,
+                      age = "15-24", year_start = yearstart, year_end = yearend,
                       TitleT = F,axisx = F,axisx_text = F)
   # female hiv+
   b1 = graph_evertest(make_country[[cnt]], cnt = cnt, dat_org = make_country[[cnt]]$survey_hts,
                       sex = "female", hivstatus = "positive", 
-                      age = "25-34", year_start = 2000, year_end = 2023,
+                      age = "25-34", year_start = yearstart, year_end = yearend,
                       TitleT = F, axisy = F,axisx = F,axisx_text = F,axisy_text = F)   
   
   # female hiv+
   c1 = graph_evertest(make_country[[cnt]], cnt = cnt, dat_org = make_country[[cnt]]$survey_hts,
                       sex = "female", hivstatus = "positive", 
-                      age = "35-49", year_start = 2000, year_end = 2023,TitleT = F,
+                      age = "35-49", year_start = yearstart, year_end = yearend,TitleT = F,
                       axisy = F,axisx = F,axisx_text = F,axisy_text = F)   
   
   
   # male hiv+
   a1m = graph_evertest(make_country[[cnt]], cnt = cnt, dat_org = make_country[[cnt]]$survey_hts,
                        sex = "male", hivstatus = "positive", 
-                       age = "15-24", year_start = 2000, year_end = 2023,TitleT = F,axis_angle = 315)
+                       age = "15-24", year_start = yearstart, year_end = yearend,TitleT = F,axis_angle = 315)
   # male hiv+
   b1m = graph_evertest(make_country[[cnt]], cnt = cnt, dat_org = make_country[[cnt]]$survey_hts,
                        sex = "male", hivstatus = "positive", 
-                       age = "25-34", year_start = 2000, year_end = 2023,
+                       age = "25-34", year_start = yearstart, year_end = yearend,
                        TitleT = F,axisy = F,axisy_text = F,axis_angle = 315)   
   
   # male hiv+
   c1m = graph_evertest(make_country[[cnt]], cnt = cnt, dat_org = make_country[[cnt]]$survey_hts,
                        sex = "male", hivstatus = "positive", 
-                       age = "35-49", year_start = 2000, year_end = 2023,
+                       age = "35-49", year_start = yearstart, year_end = yearend,
                        TitleT = F,axisy = F,axisy_text = F,axis_angle = 315)   
   
   
@@ -200,7 +200,7 @@ survey_fit_postive <- function(make_country,cnt){
   
   survey_title_pos = ggplot() +
     theme_void() +
-    labs(title = paste0("Proportion Positive Evertested 2000 to 2023\nby age: ", cnt)) +
+    labs(title = paste0("Proportion Positive Evertested ",yearstart," to ",yearend,"\nby age: ", cnt)) +
     theme(
       plot.title = element_text(hjust = 0, size = 12,face = "bold"),
       plot.margin = margin(0, 0, 0, 0)  # small gap below the title
@@ -214,11 +214,11 @@ survey_fit_postive <- function(make_country,cnt){
 }
 
 
-counterfactual_ttd <- function(make_country, cnt){
+counterfactual_ttd <- function(make_country, cnt,yearstart = 2015,yearend = 2023){
   
   ## ttd----
-  malettd = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_male$out_simul_tdx_all,year = 2015:2023,sex = "male")
-  femalettd = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_female$out_simul_tdx_all,year = 2015:2023,sex = "female")
+  malettd = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_male$out_simul_tdx_all,year = yearstart:yearend,sex = "male")
+  femalettd = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_female$out_simul_tdx_all,year = yearstart:yearend,sex = "female")
   
   
   
@@ -238,11 +238,11 @@ counterfactual_ttd <- function(make_country, cnt){
                   alpha = 0.3) +
       geom_line(data = malettd,aes(y = time_dx, x = year), color = col2,linewidth = 1)+
       theme_minimal() +
-      labs(title = paste0("Median Time to Diagnosis or AIDS Death\namong Men in ",cnt," between ",2015," and ",2023), 
+      labs(title = paste0("Median Time to Diagnosis or AIDS Death\namong Men in ",cnt," between ",yearstart," and ",yearend), 
            x = "Year", 
            y = "Median Years to Diagnosis or AIDS Death")+
-      scale_x_continuous(breaks = c(seq(2015, 2023, 1),2023),
-                         limits = c(2015, 2023))+
+      scale_x_continuous(breaks = c(seq(yearstart, yearend, 1),yearend),
+                         limits = c(yearstart, yearend))+
       scale_y_continuous(limits = c(0,maxttm))+
       theme(
         axis.title.x = element_text(size = 12),
@@ -259,11 +259,11 @@ counterfactual_ttd <- function(make_country, cnt){
                   alpha = 0.2)+
       geom_line(data = femalettd,aes(y = time_dx, x = year), color = col,linewidth = 1)+
       theme_minimal() +
-      labs(title = paste0("Median Time to Diagnosis or AIDS Death\namong Women in ",cnt," between ",2015," and ",2023), 
+      labs(title = paste0("Median Time to Diagnosis or AIDS Death\namong Women in ",cnt," between ",yearstart," and ",yearend), 
            x = "Year", 
            y = "Median Years to Diagnosis or AIDS Death")+
-      scale_x_continuous(breaks = c(seq(2015, 2023, 1),2023),
-                         limits = c(2015, 2023))+
+      scale_x_continuous(breaks = c(seq(yearstart, yearend, 1),yearend),
+                         limits = c(yearstart, yearend))+
       scale_y_continuous(limits = c(0,maxttf))+
       theme(
         axis.title.x = element_text(size = 12),
@@ -274,8 +274,8 @@ counterfactual_ttd <- function(make_country, cnt){
     
   } else if(!is.null(make_country[[cnt]]$tdx_male_counter)){
     
-    malettd_counter = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_male_counter$out_simul_tdx_all,year = 2015:2023,sex = "male")
-    femalettd_counter = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_female_counter$out_simul_tdx_all,year = 2015:2023,sex = "female")
+    malettd_counter = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_male_counter$out_simul_tdx_all,year = yearstart:yearend,sex = "male")
+    femalettd_counter = Agg_simul_pool_time_dx_prev(out_simul_tdx_all = make_country[[cnt]]$tdx_female_counter$out_simul_tdx_all,year = yearstart:yearend,sex = "female")
     
     maxttf = max(c(femalettd$time_dx_uci,femalettd_counter$time_dx_uci))
     
@@ -293,18 +293,18 @@ counterfactual_ttd <- function(make_country, cnt){
                   alpha = 0.2)+
       geom_line(data = femalettd_counter,aes(y = time_dx, x = year), color = col,linewidth = 1,linetype = 2)+
       theme_minimal() +
-      labs(title = paste0("Observed and Counterfactual Median Time to Diagnosis or AIDS Death\namong Women in ",cnt," between ",2015," and ",2023), 
+      labs(title = paste0("Observed and Counterfactual Median Time to Diagnosis or AIDS Death\namong Women in ",cnt," between ",yearstart," and ",yearend), 
            x = "Year", 
            y = "Median Years to Diagnosis or AIDS Death")+
-      scale_x_continuous(breaks = c(seq(2015, 2023, 1),2023),
-                         limits = c(2015, 2023))+
+      scale_x_continuous(breaks = c(seq(yearstart, yearend, 1),yearend),
+                         limits = c(yearstart, yearend))+
       scale_y_continuous(limits = c(0,maxttf))+
       # #Add legend for Line 1
       annotate("segment", x = 2016.1,xend = 2016.4,y = maxttf*0.1,yend = maxttf*0.1 ,color = "firebrick3", linewidth = 1,linetype = 2)+
       annotate("segment", x = 2016.6,xend = 2017,y = maxttf*0.1,yend = maxttf*0.1 ,color = "firebrick3", linewidth = 1)+
-      annotate("text", x = 2015.3, y = maxttf*0.1, label = "Female", color = "firebrick3", hjust = 0, vjust = 0.4)+
+      annotate("text", x = yearstart + 0.3, y = maxttf*0.1, label = "Female", color = "firebrick3", hjust = 0, vjust = 0.4)+
       annotate("text", x = 2016.24, y = maxttf*0.32, label = "Observed", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
-      annotate("text", x = 2015.27, y = maxttf*0.40, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
+      annotate("text", x = yearstart + 0.27, y = maxttf*0.40, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
       theme(
         axis.title.x = element_text(size = 12),
         axis.text.x = element_text(size = 10),
@@ -329,18 +329,18 @@ counterfactual_ttd <- function(make_country, cnt){
                   alpha = 0.3) +
       geom_line(data = malettd_counter,aes(y = time_dx, x = year), color = col2,linewidth = 1,linetype = 2)+
       theme_minimal() +
-      labs(title = paste0("Observed and Counterfactual Median Time to Diagnosis or AIDS Death\namong Men in ",cnt," between ",2015," and ",2023), 
+      labs(title = paste0("Observed and Counterfactual Median Time to Diagnosis or AIDS Death\namong Men in ",cnt," between ",yearstart," and ",yearend), 
            x = "Year", 
            y = "Median Years to Diagnosis or AIDS Death")+
-      scale_x_continuous(breaks = c(seq(2015, 2023, 1),2023),
-                         limits = c(2015, 2023))+
+      scale_x_continuous(breaks = c(seq(yearstart, yearend, 1),yearend),
+                         limits = c(yearstart, yearend))+
       scale_y_continuous(limits = c(0,maxttm))+
       # #Add legend for Line 1
       annotate("segment", x = 2016.1,xend = 2016.4,y = maxttm*0.1,yend = maxttm*0.1 ,color = "steelblue", linewidth = 1,linetype = 2)+
       annotate("segment", x = 2016.6,xend = 2017,y = maxttm*0.1,yend = maxttm*0.1 ,color = "steelblue", linewidth = 1)+
-      annotate("text", x = 2015.3, y = maxttm*0.1, label = "Male", color = "steelblue", hjust = 0, vjust = 0.4)+
+      annotate("text", x = yearstart + 0.3, y = maxttm*0.1, label = "Male", color = "steelblue", hjust = 0, vjust = 0.4)+
       annotate("text", x = 2016.24, y = maxttm*0.32, label = "Observed", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
-      annotate("text", x = 2015.27, y = maxttm*0.40, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
+      annotate("text", x = yearstart + 0.27, y = maxttm*0.40, label = "Counterfactual", color = "black", hjust = 0, vjust = 0.5,angle = 315)+
       theme(
         axis.title.x = element_text(size = 12),
         axis.text.x = element_text(size = 10),
@@ -353,7 +353,7 @@ counterfactual_ttd <- function(make_country, cnt){
   plotttf + plotttm
 }
 
-counter_awareness <- function(make_country,cnt){
+counter_awareness <- function(make_country,cnt,yearstart = 2015,yearend = 2023){
   sex1 = "Female"
   sex2 = "Male"
   
@@ -372,10 +372,10 @@ counter_awareness <- function(make_country,cnt){
     
   }
   
-  aggpooledMale = Agg_simul_aware(make_country[[cnt]]$aware_male,age = c("15-99"),year = 2015:2023,sex = "male")
-  aggpooledFemale = Agg_simul_aware(make_country[[cnt]]$aware_female,age = c("15-99"),year = 2015:2023,sex = "female")
+  aggpooledMale = Agg_simul_aware(make_country[[cnt]]$aware_male,age = c("15-99"),year = yearstart:yearend,sex = "male")
+  aggpooledFemale = Agg_simul_aware(make_country[[cnt]]$aware_female,age = c("15-99"),year = yearstart:yearend,sex = "female")
   
-  if(is.null(make_country[[cnt]]$aware_male_counter)){
+  if(is.null(make_country[[cnt]]$aware_female_counter)){
     
     maxaware = max(c(aggpooledFemale$uci,aggpooledMale$uci))
     
@@ -389,11 +389,11 @@ counter_awareness <- function(make_country,cnt){
       
       geom_hline(yintercept = 0.95,linetype = 3)+
       theme_minimal() +
-      labs(title = paste0("Proportion WLHIV Aware of Their Status in ",cnt,": ",2015,"-",2023), 
+      labs(title = paste0("Proportion WLHIV Aware of Their Status in ",cnt,": ",yearstart,"-",yearend), 
            x = "Year", 
            y = "Proportion WLHIV aware ")+
-      scale_x_continuous(breaks = seq(2015, 2023, 1),
-                         limits = c(2015, 2023))+
+      scale_x_continuous(breaks = seq(yearstart, yearend, 1),
+                         limits = c(yearstart, yearend))+
       scale_y_continuous(limits = c(0,1),breaks = c(seq(0.00, 0.95, 0.20),0.95))+
       theme(
         axis.title.x = element_text(size = 12),
@@ -401,10 +401,10 @@ counter_awareness <- function(make_country,cnt){
         axis.text.y = element_text(size = 10),
       )
     awareplotfemale
-  } else if(!is.null(make_country[[cnt]]$aware_male_counter)){
+  } else if(!is.null(make_country[[cnt]]$aware_female_counter)){
     
     
-    aggpooledFemaleC = Agg_simul_aware(make_country[[cnt]]$aware_female_counter,age = c("15-99"),year = 2015:2023,sex = "female")
+    aggpooledFemaleC = Agg_simul_aware(make_country[[cnt]]$aware_female_counter,age = c("15-99"),year = yearstart:yearend,sex = "female")
     
     
     awareplotfemale = ggplot() +
@@ -423,11 +423,11 @@ counter_awareness <- function(make_country,cnt){
       geom_line(data = get(varc),aes(y = propaware, x = year), color = col,linewidth = 1,linetype = 2)+
       geom_hline(yintercept = 0.95,linetype = 3)+
       theme_minimal() +
-      labs(title = paste0("Proportion WLHIV Aware of Their Status in ",cnt,": ",2015,"-",2023), 
+      labs(title = paste0("Proportion WLHIV Aware of Their Status in ",cnt,": ",yearstart,"-",yearend), 
            x = "Year", 
            y = "Proportion WLHIV aware ")+
-      scale_x_continuous(breaks = seq(2015, 2023, 1),
-                         limits = c(2015, 2023))+
+      scale_x_continuous(breaks = seq(yearstart, yearend, 1),
+                         limits = c(yearstart, yearend))+
       scale_y_continuous(limits = c(0,1),breaks = c(seq(0.00, 0.95, 0.20),0.95))+
       annotate("segment", x = 2020.3,xend = 2020.8,y = 0.1,yend = 0.1 ,color = col, linewidth = 1)+
       annotate("segment", x = 2020.3,xend = 2020.8,y = 0.17,yend = 0.17 ,color = col, linewidth = 1,linetype = "dashed")+
@@ -455,11 +455,11 @@ counter_awareness <- function(make_country,cnt){
       
       geom_hline(yintercept = 0.95,linetype = 3)+
       theme_minimal() +
-      labs(title = paste0("Proportion MLHIV Aware of Their Status in ",cnt,": ",2015,"-",2023), 
+      labs(title = paste0("Proportion MLHIV Aware of Their Status in ",cnt,": ",yearstart,"-",yearend), 
            x = "Year", 
            y = "Proportion MLHIV aware ")+
-      scale_x_continuous(breaks = seq(2015, 2023, 1),
-                         limits = c(2015, 2023))+
+      scale_x_continuous(breaks = seq(yearstart, yearend, 1),
+                         limits = c(yearstart, yearend))+
       scale_y_continuous(limits = c(0,1),breaks = c(seq(0.00, 0.95, 0.20),0.95))+
       theme(
         axis.title.x = element_text(size = 12),
@@ -470,7 +470,7 @@ counter_awareness <- function(make_country,cnt){
   } else if(!is.null(make_country[[cnt]]$aware_male_counter)){
     
     
-    aggpooledMaleC = Agg_simul_aware(make_country[[cnt]]$aware_male_counter,age = c("15-99"),year = 2015:2023,sex = "male")
+    aggpooledMaleC = Agg_simul_aware(make_country[[cnt]]$aware_male_counter,age = c("15-99"),year = yearstart:yearend,sex = "male")
     
     
     awareplotmale = ggplot() +
@@ -489,11 +489,11 @@ counter_awareness <- function(make_country,cnt){
       geom_line(data = get(varc2),aes(y = propaware, x = year), color = col2,linewidth = 1,linetype = 2)+
       geom_hline(yintercept = 0.95,linetype = 3)+
       theme_minimal() +
-      labs(title = paste0("Proportion MLHIV Aware of Their Status in ",cnt,": ",2015,"-",2023), 
+      labs(title = paste0("Proportion MLHIV Aware of Their Status in ",cnt,": ",yearstart,"-",yearend), 
            x = "Year", 
            y = "Proportion MLHIV aware ")+
-      scale_x_continuous(breaks = seq(2015, 2023, 1),
-                         limits = c(2015, 2023))+
+      scale_x_continuous(breaks = seq(yearstart, yearend, 1),
+                         limits = c(yearstart, yearend))+
       scale_y_continuous(limits = c(0,1),breaks = c(seq(0.00, 0.95, 0.20),0.95))+
       annotate("segment", x = 2020.3,xend = 2020.8,y = 0.1,yend = 0.1 ,color = "steelblue", linewidth = 1)+
       annotate("segment", x = 2020.3,xend = 2020.8,y = 0.17,yend = 0.17 ,color = "steelblue", linewidth = 1,linetype = "dashed")+
@@ -510,10 +510,11 @@ counter_awareness <- function(make_country,cnt){
   awareplotmale + awareplotfemale
 }
 
-counter_unaware <- function(make_country,cnt){
+counter_unaware <- function(make_country,cnt,yearstart = 2015,yearend = 2023){
  
-  unaware = make_country[[i]]$simul$unaware
-  unaware_counter = make_country[[i]]$counter_simul$unaware
+  unaware = make_country[[cnt]]$simul$unaware
+  unaware_counter = make_country[[cnt]]$counter_simul$unaware
+  n_col = ncol(unaware)
   
   #find decrease in both
   unaware_obs_b = subset(getci(unaware), (sex == "both" &
@@ -523,7 +524,7 @@ counter_unaware <- function(make_country,cnt){
     cbind(
       unaware[, (1:5)],
       apply(
-        X = unaware[, (6:3005)],
+        X = unaware[, (6:n_col)],
         MARGIN = 1,
         FUN = stats::quantile,
         probs = c(0.5),
@@ -538,7 +539,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_counter_b$mid = subset(cbind(
     unaware_counter[, (1:5)],
     apply(
-      X = unaware_counter[, (6:3005)],
+      X = unaware_counter[, (6:n_col)],
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -556,7 +557,7 @@ counter_unaware <- function(make_country,cnt){
     cbind(
       unaware[, (1:5)],
       apply(
-        X = unaware[, (6:3005)],
+        X = unaware[, (6:n_col)],
         MARGIN = 1,
         FUN = stats::quantile,
         probs = c(0.5),
@@ -568,7 +569,7 @@ counter_unaware <- function(make_country,cnt){
   #find prop of PLHIV due to declines
   unaware_counter_b = subset(getci(cbind(
     unaware_counter[, (1:5)],
-    (unaware[,6:3005] - unaware_counter[,6:3005])/unaware[,6:3005])),
+    (unaware[,6:n_col] - unaware_counter[,6:n_col])/unaware[,6:n_col])),
     (sex == "both" & agegr == "15+"))
   
   
@@ -576,7 +577,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_counter_b$mid = subset(cbind(
     unaware_counter[, (1:5)],
     apply(
-      X =  (unaware[,6:3005] - unaware_counter[,6:3005])/unaware[,6:3005],
+      X =  (unaware[,6:n_col] - unaware_counter[,6:n_col])/unaware[,6:n_col],
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -589,7 +590,7 @@ counter_unaware <- function(make_country,cnt){
   #find % increase in PLHIV due to declines
   unaware_counter_b = subset(getci(cbind(
     unaware_counter[, (1:5)],
-    unaware[,6:3005]/unaware_counter[,6:3005])),
+    unaware[,6:n_col]/unaware_counter[,6:n_col])),
     (sex == "both" & agegr == "15+"))
   
   
@@ -597,7 +598,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_counter_b$mid = subset(cbind(
     unaware_counter[, (1:5)],
     apply(
-      X = (unaware[,6:3005]/unaware_counter[,6:3005]),
+      X = (unaware[,6:n_col]/unaware_counter[,6:n_col]),
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -613,14 +614,14 @@ counter_unaware <- function(make_country,cnt){
   #find PLHIV prop due to declines
   unaware_male_increase = subset(getci(cbind(
     unaware_counter[, (1:5)],
-    (unaware[,6:3005] - unaware_counter[,6:3005])/unaware[,6:3005])),
+    (unaware[,6:n_col] - unaware_counter[,6:n_col])/unaware[,6:n_col])),
     (sex == "male" & agegr == "15+"))
   
   
   unaware_male_increase$mid = subset(cbind(
     unaware_counter[, (1:5)],
     apply(
-      X = (unaware[,6:3005]/unaware_counter[,6:3005]),
+      X = (unaware[,6:n_col]/unaware_counter[,6:n_col]),
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -635,14 +636,14 @@ counter_unaware <- function(make_country,cnt){
   #find PLHIV prop due to declines
   unaware_female_increase = subset(getci(cbind(
     unaware_counter[, (1:5)],
-    (unaware[,6:3005] - unaware_counter[,6:3005])/unaware[,6:3005])),
+    (unaware[,6:n_col] - unaware_counter[,6:n_col])/unaware[,6:n_col])),
     (sex == "female" & agegr == "15+"))
   
   
   unaware_female_increase$mid = subset(cbind(
     unaware_counter[, (1:5)],
     apply(
-      X = (unaware[,6:3005]/unaware_counter[,6:3005]),
+      X = (unaware[,6:n_col]/unaware_counter[,6:n_col]),
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -663,7 +664,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_obs_m$mid = subset(cbind(
     unaware[, (1:5)],
     apply(
-      X = unaware[, (6:3005)],
+      X = unaware[, (6:n_col)],
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -679,7 +680,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_counter_m$mid = subset(cbind(
     unaware_counter[, (1:5)],
     apply(
-      X = unaware_counter[, (6:3005)],
+      X = unaware_counter[, (6:n_col)],
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -697,7 +698,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_obs_f$mid = subset(cbind(
     unaware[, (1:5)],
     apply(
-      X = unaware[, (6:3005)],
+      X = unaware[, (6:n_col)],
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -713,7 +714,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_counter_f$mid = subset(cbind(
     unaware_counter[, (1:5)],
     apply(
-      X = unaware_counter[, (6:3005)],
+      X = unaware_counter[, (6:n_col)],
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -746,16 +747,16 @@ counter_unaware <- function(make_country,cnt){
     ),
     alpha = 0.4) +
     #geom_area(aes(x = year,y=upper,group = count, fill = count),alpha = 0.2)+
-    scale_y_continuous(limits = c(0, max(unaware_sex$upper[unaware_sex$year%in% 2015:2023])*1.15)) +
-    scale_x_continuous(limits = c(2015, 2023),
-                       breaks = 2015:2023) +
+    scale_y_continuous(limits = c(0, max(unaware_sex$upper[unaware_sex$year%in% yearstart:yearend])*1.15)) +
+    scale_x_continuous(limits = c(yearstart, yearend),
+                       breaks = yearstart:yearend) +
     theme_minimal() +
     labs(
       title = paste0(
         "Number of Undiagnosed PLHIV\nPooled in Countries with a Decline:\n",
-        2015,
+        yearstart,
         "-",
-        2023
+        yearend
       ),
       x = NULL,
       y = "Number of Undiagosed PLHIV (millions)"
@@ -791,9 +792,8 @@ counter_unaware <- function(make_country,cnt){
   
   
   #use unaware tot
-  unaware_tot = as.data.frame(matrix(nrow = 465, ncol = 3006, data = 0))
-  unaware_tot = cbind(make_country[[i]]$simul$unaware[, 1:5],
-                      unaware[,6:3005] - unaware_counter[,(6:3005)])
+  unaware_tot = cbind(make_country[[cnt]]$simul$unaware[, 1:5],
+                      unaware[,6:n_col] - unaware_counter[,(6:n_col)])
   
   unaware_obs_tot_m = subset(getci(unaware_tot), (sex == "male" &
                                                     agegr == "15+"))
@@ -801,7 +801,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_obs_tot_m$mid = subset(cbind(
     unaware_tot[, (1:5)],
     apply(
-      X = unaware_tot[, (6:3005)],
+      X = unaware_tot[, (6:n_col)],
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -819,7 +819,7 @@ counter_unaware <- function(make_country,cnt){
   unaware_obs_tot_f$mid = subset(cbind(
     unaware_tot[, (1:5)],
     apply(
-      X = unaware_tot[, (6:3005)],
+      X = unaware_tot[, (6:n_col)],
       MARGIN = 1,
       FUN = stats::quantile,
       probs = c(0.5),
@@ -874,15 +874,15 @@ counter_unaware <- function(make_country,cnt){
     ) +
     #geom_area(aes(x = year,y=upper,group = count, fill = count),alpha = 0.2)+
     #scale_y_continuous(limits = c(0,2e5/1000))+
-    scale_x_continuous(limits = c(2015, 2023.5),
-                       breaks = c(2015:2023)) +
+    scale_x_continuous(limits = c(yearstart, yearend+0.5),
+                       breaks = c(yearstart:yearend)) +
     theme_minimal() +
     labs(
       title = paste0(
         "Additional Number of Undiagnosed \nPLHIV among Countries with a Decline: \n",
-        2015,
+        yearstart,
         "-",
-        2023
+        yearend
       ),
       x = NULL,
       y = "Number of Undiagosed PLHIV (Thousands)"
